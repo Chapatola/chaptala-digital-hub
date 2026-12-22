@@ -1,0 +1,695 @@
+'use strict';
+/* প্রাথমিক ডিজিটাল হাব — ক্লাস রুটিন জেনারেটর ও স্কুল টুলস
+   সব তথ্য localStorage-এ এই ব্রাউজারেই সংরক্ষিত হয়। কোনো সার্ভার নেই। */
+
+const $ = (id) => document.getElementById(id);
+const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
+const bn = (v) => String(v).replace(/\d/g, (d) => BN_DIGITS[d]);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+const DAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার'];
+const CLASS_DEFS = [
+  { key: 'pre', label: 'প্রাক-প্রাথমিক' },
+  { key: '1', label: '১ম শ্রেণি' },
+  { key: '2', label: '২য় শ্রেণি' },
+  { key: '3', label: '৩য় শ্রেণি' },
+  { key: '4', label: '৪র্থ শ্রেণি' },
+  { key: '5', label: '৫ম শ্রেণি' },
+];
+
+function weightedPool(classKey) {
+  if (classKey === 'pre') return ['ভাষা ও ছড়া', 'সংখ্যা ও আকার', 'ভাষা ও ছড়া', 'পরিবেশ পরিচিতি', 'গান ও ছবি আঁকা', 'খেলা ও শরীরচর্চা', 'সংখ্যা ও আকার', 'গল্প শোনা', 'পরিবেশ পরিচিতি', 'খেলা ও শরীরচর্চা'];
+  if (classKey === '1') return ['বাংলা', 'গণিত', 'ইংরেজি', 'বাংলা', 'গণিত', 'প্রাথমিক বিজ্ঞান', 'ধর্ম ও নৈতিক শিক্ষা', 'শারীরিক শিক্ষা', 'চারু ও কারুকলা', 'ইংরেজি'];
+  if (classKey === '2') return ['বাংলা', 'গণিত', 'ইংরেজি', 'বাংলা', 'গণিত', 'প্রাথমিক বিজ্ঞান', 'বাংলাদেশ ও বিশ্বপরিচয়', 'ধর্ম ও নৈতিক শিক্ষা', 'শারীরিক শিক্ষা', 'চারু ও কারুকলা', 'ইংরেজি'];
+  return ['বাংলা', 'গণিত', 'ইংরেজি', 'বাংলা', 'প্রাথমিক বিজ্ঞান', 'গণিত', 'বাংলাদেশ ও বিশ্বপরিচয়', 'ইংরেজি', 'ধর্ম ও নৈতিক শিক্ষা', 'শারীরিক শিক্ষা', 'চারু ও কারুকলা', 'প্রাথমিক বিজ্ঞান', 'বাংলা', 'গণিত'];
+}
+const ALL_SUBJECTS = [...new Set([
+  ...CLASS_DEFS.flatMap((c) => weightedPool(c.key)),
+  'কম্পিউটার ও তথ্যপ্রযুক্তি', 'সংস্কৃতি ও খেলাধুলা',
+])];
+
+/* ---------- নমুনা কনটেন্ট: নোটিশ ও পাঠ পরিকল্পনা ---------- */
+const NOTICES = [
+  { title: 'শিক্ষাবর্ষের ছুটির তালিকা ও পঞ্জিকা অনুমোদন', cat: 'ছুটি ও পঞ্জিকা', date: '২০২৬ শিক্ষাবর্ষ', ref: 'নমুনা', org: 'প্রাথমিক ও গণশিক্ষা মন্ত্রণালয়', sample: true,
+    summary: 'সরকারি প্রাথমিক বিদ্যালয়ের বার্ষিক মোট ছুটির দিনসংখ্যা ও জাতীয় দিবস পালনের রূপরেখা। প্রকৃত তালিকা অফিসিয়াল প্রকাশনা থেকে যাচাই করে নিন।' },
+  { title: 'প্রাথমিক শিক্ষা সমাপনী ও ধারাবাহিক মূল্যায়ন নির্দেশিকা', cat: 'মূল্যায়ন', date: '২০২৬ শিক্ষাবর্ষ', ref: 'নমুনা', org: 'প্রাথমিক শিক্ষা অধিদপ্তর (ডিপিই)', sample: true,
+    summary: '১ম থেকে ৫ম শ্রেণি পর্যন্ত প্রান্তিক মূল্যায়ন, পারদর্শিতা সূচক ও আচরণগত সূচক লিপিবদ্ধ করার নিয়মাবলীর সারাংশ।' },
+  { title: 'শিক্ষকদের ছুটির বিধিমালা ও আবেদনের নিয়ম', cat: 'মানবসম্পদ', date: 'চলতি নির্দেশনা', ref: 'নমুনা', org: 'প্রাথমিক শিক্ষা অধিদপ্তর (ডিপিই)', sample: true,
+    summary: 'নৈমিত্তিক ছুটি (CL), অর্জিত ছুটি, চিকিৎসা ছুটি ও মাতৃত্বকালীন ছুটি গ্রহণের বিধান ও আবেদনের ফরম্যাটের সংক্ষিপ্ত বিবরণ।' },
+  { title: 'IPEMIS-এ শিক্ষক ও শিক্ষার্থীর তথ্য হালনাগাদ', cat: 'তথ্য ব্যবস্থা', date: 'চলতি নির্দেশনা', ref: 'নমুনা', org: 'প্রাথমিক শিক্ষা অধিদপ্তর (ডিপিই)', sample: true,
+    summary: 'শিক্ষক প্রোফাইল যাচাই, সার্ভিস রেকর্ডের ভুল সংশোধন ও শিক্ষার্থীদের জন্ম নিবন্ধন যাচাই করার ধাপ-ভিত্তিক নির্দেশনা।' },
+  { title: 'মিড-ডে মিল ও স্বাস্থ্য পরীক্ষা কার্যক্রম তদারকি', cat: 'বিদ্যালয় পরিচালনা', date: 'চলতি নির্দেশনা', ref: 'নমুনা', org: 'প্রাথমিক শিক্ষা অধিদপ্তর (ডিপিই)', sample: true,
+    summary: 'শিক্ষার্থীদের উপস্থিতি বৃদ্ধি ও পুষ্টিমান উন্নয়নে মিড-ডে মিল সুষ্ঠুভাবে পরিচালনার তদারকি সংক্রান্ত নির্দেশনা।' },
+  { title: 'সার্ভিস বুক হালনাগাদ ও GPF ব্যালেন্স যাচাই', cat: 'বেতন ও GPF', date: 'চলতি নির্দেশনা', ref: 'নমুনা', org: 'প্রাথমিক শিক্ষা অধিদপ্তর (ডিপিই)', sample: true,
+    summary: 'শিক্ষক-কর্মচারীদের সার্ভিস বুক হালনাগাদ ও জিপিএফ হিসাবের সর্বশেষ স্থিতি উপজেলা হিসাবরক্ষণ অফিসের সাথে সমন্বয়করণ।' },
+];
+
+const LESSONS = [
+  { cls: '3', clsLabel: '৩য় শ্রেণি', subject: 'বাংলা', title: 'বাংলা: গল্প পাঠ — রাজা ও তাঁর তিন কন্যা', duration: '৪০ মিনিট',
+    objectives: ['গল্পটি শুদ্ধ ও স্পষ্ট উচ্চারণে পড়তে পারবে।', 'নতুন শব্দের অর্থ জেনে বাক্যে প্রয়োগ করতে পারবে।', 'বাবা-মায়ের প্রতি ভালোবাসা প্রকাশ সংক্রান্ত প্রশ্নের উত্তর দিতে পারবে।'],
+    materials: ['পাঠ্যবই', 'ছবিযুক্ত চার্ট', 'শব্দকার্ড', 'চক-বোর্ড'],
+    steps: [
+      { name: 'প্রস্তুতি ও প্রেষণা', time: '৫ মিনিট', teacher: 'কুশল বিনিময় করে মজার ছবি দেখিয়ে প্রশ্ন করব — ছবিতে কাকে দেখতে পাচ্ছো?', student: 'ছবি দেখে মনোযোগ দিয়ে উত্তর দেবে।' },
+      { name: 'উপস্থাপন ও সরব পাঠ', time: '১৫ মিনিট', teacher: 'আদর্শ পাঠ দেব; কঠিন শব্দগুলো বোর্ডে লিখে অর্থ বুঝিয়ে সরব পাঠ করাব।', student: 'শিক্ষকের পর আঙুল রেখে অনুসরণ করবে ও সরব পাঠ করবে।' },
+      { name: 'দলগত কাজ', time: '১০ মিনিট', teacher: 'শ্রেণিকে দুই দলে ভাগ করে শব্দকার্ড মিলিয়ে নতুন বাক্য তৈরি করতে দেব।', student: 'দলে আলোচনা করে বাক্য তৈরি করে দলনেতা উপস্থাপন করবে।' },
+      { name: 'মূল্যায়ন ও সমাপনী', time: '১০ মিনিট', teacher: 'মৌখিক ও লিখিত প্রশ্নের মাধ্যমে শিখনফল যাচাই করব এবং বাড়ির কাজ দেব।', student: 'প্রশ্নের উত্তর খাতায় লিখবে, বাড়ির কাজ ডায়েরিতে তুলবে।' },
+    ],
+    evaluation: '১. রাজকন্যার নাম কী ছিল? ২. শব্দকার্ড দিয়ে নিজের ভাষায় একটি বাক্য তৈরি করো।', homework: 'গল্পের ৩টি নতুন শব্দ দিয়ে নিজের ভাষায় বাক্য তৈরি করে আনবে।' },
+  { cls: '4', clsLabel: '৪র্থ শ্রেণি', subject: 'প্রাথমিক বিজ্ঞান', title: 'প্রাথমিক বিজ্ঞান: মাটি ও মাটির প্রকারভেদ', duration: '৪০ মিনিট',
+    objectives: ['মাটি কী তা সংজ্ঞায়িত করতে পারবে।', 'বেলে, এঁটেল ও দোআঁশ মাটির বৈশিষ্ট্য শনাক্ত করতে পারবে।'],
+    materials: ['তিন ধরনের মাটির নমুনা', 'আতশকাঁচ', 'পানি ও গ্লাস', 'ছক পোস্টার'],
+    steps: [
+      { name: 'পূর্বজ্ঞান যাচাই', time: '৫ মিনিট', teacher: 'তিনটি ভিন্ন রঙের মাটির পাত্র দেখিয়ে প্রশ্ন করব — আমাদের চারপাশের মাটি কয় ধরনের?', student: 'অভিজ্ঞতা থেকে উত্তর দেবে।' },
+      { name: 'কার্যক্রম ও পর্যবেক্ষণ', time: '২০ মিনিট', teacher: 'মাটি দিয়ে গোল পিণ্ড বানাতে ও পানি দিয়ে লক্ষ্য করতে বলব।', student: 'দানাদার আর আঠালো মাটির পার্থক্য ছকে নোট করবে।' },
+      { name: 'সারসংক্ষেপ ও মূল্যায়ন', time: '১৫ মিনিট', teacher: 'তুলনামূলক চার্ট তৈরি করে বুঝিয়ে দেব; প্রশ্ন করে যাচাই করব।', student: 'চার্টের সাথে নিজের পর্যবেক্ষণ মিলিয়ে উত্তর দেবে।' },
+    ],
+    evaluation: 'কোন মাটিতে কোন ফসল ভালো জন্মে তা উদাহরণসহ বলো।', homework: 'বাড়ির আশপাশের এক মুঠো মাটি সংগ্রহ করে তার ধরন খাতায় লিখে আনবে।' },
+  { cls: '2', clsLabel: '২য় শ্রেণি', subject: 'ইংরেজি', title: 'English for Today: Numbers 1–10', duration: '৪০ মিনিট',
+    objectives: ['1–10 পর্যন্ত সংখ্যা ইংরেজিতে বলতে ও লিখতে পারবে।', 'সংখ্যা দেখে সঠিক ইংরেজি শব্দটি শনাক্ত করতে পারবে।'],
+    materials: ['সংখ্যার কার্ড', 'বোর্ড', 'খাতা-কলম'],
+    steps: [
+      { name: 'Warm-up & Song', time: '৫ মিনিট', teacher: 'সংখ্যার ছড়া গাইতে নেতৃত্ব দেব।', student: 'ছড়ার সাথে সুর মেলাবে ও হাতের আঙুলে সংখ্যা দেখাবে।' },
+      { name: 'Practice & Identification', time: '২০ মিনিট', teacher: 'কার্ড দেখিয়ে সংখ্যা ও শব্দ মেলাতে বলব।', student: 'সঠিক জোড়া মিলিয়ে বলবে।' },
+      { name: 'Writing & Feedback', time: '১৫ মিনিট', teacher: 'খাতায় লেখার অনুশীলন করাব ও ভুল ধরিয়ে দেব।', student: 'সংখ্যা লিখে দেখাবে।' },
+    ],
+    evaluation: 'শিক্ষক যেকোনো সংখ্যা বললে শিক্ষার্থী কার্ডটি খুঁজে দেখাবে।', homework: '১–১০ সংখ্যা শব্দসহ তিনবার করে লিখে আনবে।' },
+  { cls: '5', clsLabel: '৫ম শ্রেণি', subject: 'গণিত', title: 'গণিত: ল.সা.গু ও গ.সা.গু নির্ণয়', duration: '৪০ মিনিট',
+    objectives: ['ল.সা.গু ও গ.সা.গু-এর সংজ্ঞা বলতে পারবে।', 'দুই বা তিনটি সংখ্যার ল.সা.গু ও গ.সা.গু নির্ণয় করতে পারবে।'],
+    materials: ['পাঠ্যবই', 'চক-বোর্ড', 'অনুশীলন খাতা'],
+    steps: [
+      { name: 'ধারণা তৈরি', time: '১০ মিনিট', teacher: 'গুণিতক ও গুণনীয়কের উদাহরণ দিয়ে পার্থক্য বোঝাব।', student: 'উদাহরণ শুনে নিজে একটি করে উদাহরণ দেবে।' },
+      { name: 'সমন্বিত অনুশীলন', time: '২০ মিনিট', teacher: 'বোর্ডে ধাপে ধাপে সমাধান করে শিক্ষার্থীদেরও সমাধান করতে বলব।', student: 'খাতায় হিসাব করে ফলাফল মেলাবে।' },
+      { name: 'মূল্যায়ন', time: '১০ মিনিট', teacher: 'ছোট সমস্যা দিয়ে দ্রুত যাচাই করব।', student: 'উত্তর লিখে জমা দেবে।' },
+    ],
+    evaluation: '১২ ও ১৮-এর ল.সা.গু ও গ.সা.গু নির্ণয় করো।', homework: 'বইয়ের অধ্যায়ের ৫টি সমস্যা সমাধান করে আনবে।' },
+  { cls: '1', clsLabel: '১ম শ্রেণি', subject: 'বাংলা', title: 'বাংলা: স্বরবর্ণ পরিচিতি ও লেখা', duration: '৩৫ মিনিট',
+    objectives: ['স্বরবর্ণগুলো দেখে চিনতে পারবে।', 'সঠিকভাবে স্বরবর্ণ লিখতে পারবে।'],
+    materials: ['বর্ণমালা চার্ট', 'স্লেট বা খাতা', 'রঙিন কলম'],
+    steps: [
+      { name: 'পরিচিতি', time: '১০ মিনিট', teacher: 'চার্ট দেখিয়ে প্রতিটি বর্ণের নাম ও উচ্চারণ শেখাব।', student: 'শিক্ষকের সাথে সাথে উচ্চারণ করবে।' },
+      { name: 'লেখা অনুশীলন', time: '১৫ মিনিট', teacher: 'বোর্ডে লিখে হাতের গঠন দেখিয়ে দেব।', student: 'খাতায় অনুশীলন করবে।' },
+      { name: 'খেলা ও যাচাই', time: '১০ মিনিট', teacher: 'বর্ণ খোঁজার খেলার মাধ্যমে যাচাই করব।', student: 'সঠিক বর্ণটি তুলে ধরবে।' },
+    ],
+    evaluation: 'শিক্ষক বর্ণের নাম বললে শিক্ষার্থী সঠিক বর্ণটি দেখাবে।', homework: 'অ–ঔ পর্যন্ত তিনবার করে লিখে আনবে।' },
+  { cls: 'pre', clsLabel: 'প্রাক-প্রাথমিক', subject: 'ভাষা ও ছড়া', title: 'প্রাক-প্রাথমিক: ছড়া ও গল্পের জাদু', duration: '৩০ মিনিট',
+    objectives: ['ছড়া মুখস্থ বলতে পারবে।', 'ছবি দেখে গল্পের ঘটনা বলতে পারবে।'],
+    materials: ['ছড়ার ছবির বই', 'হাতের পুতুল', 'রঙিন কাগজ'],
+    steps: [
+      { name: 'ছড়া ও অঙ্গভঙ্গি', time: '১০ মিনিট', teacher: 'অঙ্গভঙ্গিসহ ছড়া শেখাব।', student: 'অঙ্গভঙ্গি করে ছড়া বলবে।' },
+      { name: 'গল্প শোনা', time: '১০ মিনিট', teacher: 'পুতুল দিয়ে ছোট গল্প শোনাব।', student: 'মনোযোগ দিয়ে শুনবে ও প্রশ্নের উত্তর দেবে।' },
+      { name: 'ছবি আঁকা', time: '১০ মিনিট', teacher: 'গল্পের প্রিয় অংশ আঁকতে বলব।', student: 'ছবি এঁকে রঙ করবে।' },
+    ],
+    evaluation: 'ছড়াটি আবৃত্তি করে শোনাও — এই নির্দেশনায় সবার অংশগ্রহণ দেখব।', homework: 'পরিবারের কাউকে ছড়াটি শোনাবে।' },
+];
+
+/* ---------- state ---------- */
+const LS_KEY = 'primary-digital-hub-v1';
+function defaultState() {
+  return {
+    school: { name: 'চাঁপাতলা সরকারি প্রাথমিক বিদ্যালয়', type: 'সরকারি প্রাথমিক বিদ্যালয়', upazila: '', district: '', headTeacher: '', year: '২০২৭' },
+    settings: { shiftMode: 'single', includePre: false, periods: 6, start: '09:00', duration: 45, breakAfter: 3, breakMinutes: 30, aftStart: '13:00', aftPeriods: 5, aftDuration: 40 },
+    teachers: [
+      { id: uid(), name: 'আব্দুস সালাম', subject: 'প্রধান শিক্ষক' },
+      { id: uid(), name: 'শারমিন সুলতানা', subject: 'বাংলা' },
+      { id: uid(), name: 'নূরুল ইসলাম', subject: 'গণিত' },
+      { id: uid(), name: 'বিউটি রানী দাস', subject: 'ইংরেজি' },
+    ],
+    routine: {},
+    view: { shift: 'morning', cls: '' },
+  };
+}
+let state = defaultState();
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } }
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    const d = defaultState();
+    state.school = { ...d.school, ...(saved.school || {}) };
+    state.settings = { ...d.settings, ...(saved.settings || {}) };
+    if (Array.isArray(saved.teachers)) state.teachers = saved.teachers;
+    if (saved.routine && typeof saved.routine === 'object') state.routine = saved.routine;
+    if (saved.view) state.view = { ...d.view, ...saved.view };
+    /* পুরনো সেভে নাম খালি থাকলে ডিফল্ট বিদ্যালয়ের নামই ব্যবহার হোক */
+    if (!state.school.name || !state.school.name.trim()) state.school.name = 'চাঁপাতলা সরকারি প্রাথমিক বিদ্যালয়';
+  } catch (e) { /* ভাঙা ডেটা হলে ডিফল্ট */ }
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ---------- shift / class helpers ---------- */
+function shifts() {
+  const s = state.settings;
+  const list = [{
+    id: 'morning', label: s.shiftMode === 'double' ? 'প্রথম শিফট (সকাল)' : 'এক শিফট',
+    start: s.start, periods: clampInt(s.periods, 1, 10, 6), duration: clampInt(s.duration, 20, 90, 45),
+    breakAfter: clampInt(s.breakAfter, 0, 10, 3), breakMinutes: clampInt(s.breakMinutes, 0, 60, 30),
+  }];
+  if (s.shiftMode === 'double') {
+    list.push({
+      id: 'afternoon', label: 'দ্বিতীয় শিফট (দুপুর)', start: s.aftStart || '13:00',
+      periods: clampInt(s.aftPeriods, 1, 10, 5), duration: clampInt(s.aftDuration, 20, 90, 40),
+      breakAfter: 0, breakMinutes: 0,
+    });
+  }
+  return list;
+}
+function clampInt(v, lo, hi, fb) { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fb; }
+function classes() { return CLASS_DEFS.filter((c) => c.key !== 'pre' || state.settings.includePre); }
+function shiftById(id) { return shifts().find((s) => s.id === id) || shifts()[0]; }
+function resolveView() {
+  const sh = shifts().map((s) => s.id);
+  if (!sh.includes(state.view.shift)) state.view.shift = sh[0];
+  const cl = classes().map((c) => c.key);
+  if (!cl.includes(state.view.cls)) state.view.cls = cl[0];
+}
+
+function timeToMin(t) { const [h, m] = String(t || '09:00').split(':').map((x) => parseInt(x, 10) || 0); return h * 60 + m; }
+function fmtTime(mins) {
+  const h = Math.floor(mins / 60) % 24, m = mins % 60;
+  return bn(String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'));
+}
+/* shift-এর কলামসমূহ: পিরিয়ড ও (থাকলে) বিরতি */
+function columnsFor(shift) {
+  const cols = []; let cur = timeToMin(shift.start);
+  for (let i = 0; i < shift.periods; i++) {
+    const end = cur + shift.duration;
+    cols.push({ type: 'period', idx: i, label: 'পিরিয়ড ' + bn(i + 1) + (i === 0 ? 'য়' : ''), start: cur, end });
+    cur = end;
+    if (shift.breakAfter === i + 1 && i < shift.periods - 1 && shift.breakMinutes > 0) {
+      const bEnd = cur + shift.breakMinutes;
+      cols.push({ type: 'break', label: 'বিরতি', start: cur, end: bEnd });
+      cur = bEnd;
+    }
+  }
+  return cols;
+}
+
+/* ---------- routine generation ---------- */
+function genDay(classKey, classIdx, dayIdx, periods) {
+  const pool = weightedPool(classKey);
+  let ptr = (classIdx * 3 + dayIdx * 2) % pool.length;
+  const out = []; let prev = '';
+  for (let p = 0; p < periods; p++) {
+    let subj = pool[ptr % pool.length];
+    if (subj === prev) { ptr++; subj = pool[ptr % pool.length]; }
+    out.push({ s: subj, t: '' });
+    prev = subj; ptr += 2;
+  }
+  return out;
+}
+function buildRoutineObject() {
+  const r = {};
+  for (const sh of shifts()) {
+    r[sh.id] = {};
+    classes().forEach((c, ci) => {
+      r[sh.id][c.key] = DAYS.map((_, di) => genDay(c.key, ci, di, sh.periods));
+    });
+  }
+  return r;
+}
+function ensureRoutines() {
+  if (!state.routine || typeof state.routine !== 'object') state.routine = {};
+  for (const sh of shifts()) {
+    if (!state.routine[sh.id]) state.routine[sh.id] = {};
+    classes().forEach((c, ci) => {
+      if (!Array.isArray(state.routine[sh.id][c.key]) || state.routine[sh.id][c.key].length !== DAYS.length) {
+        state.routine[sh.id][c.key] = DAYS.map((_, di) => genDay(c.key, ci, di, sh.periods));
+      } else {
+        state.routine[sh.id][c.key].forEach((dayArr, di) => {
+          if (!Array.isArray(dayArr)) { state.routine[sh.id][c.key][di] = genDay(c.key, ci, di, sh.periods); return; }
+          while (dayArr.length < sh.periods) dayArr.push({ s: '', t: '' });
+        });
+      }
+    });
+  }
+}
+function getCell(shiftId, clsKey, dayIdx, periodIdx) {
+  const day = state.routine?.[shiftId]?.[clsKey]?.[dayIdx];
+  return (day && day[periodIdx]) || { s: '', t: '' };
+}
+function setCell(shiftId, clsKey, dayIdx, periodIdx, cell) {
+  ensureRoutines();
+  const arr = state.routine[shiftId][clsKey][dayIdx];
+  while (arr.length <= periodIdx) arr.push({ s: '', t: '' });
+  arr[periodIdx] = cell;
+}
+function assignTeachers() {
+  if (!state.teachers.length) { toast('আগে “শিক্ষক তালিকা” পেজে শিক্ষক যোগ করুন'); return 0; }
+  ensureRoutines();
+  let n = 0;
+  for (const sh of shifts()) {
+    classes().forEach((c) => {
+      DAYS.forEach((_, di) => {
+        for (let p = 0; p < sh.periods; p++) {
+          const cell = getCell(sh.id, c.key, di, p);
+          if (!cell.s) continue;
+          const prefe = state.teachers.filter((t) => t.subject && cell.s.includes(t.subject.replace(/^(প্রধান)\s*/, '')) && !/প্রধান/.test(t.subject));
+          const poolT = prefe.length ? prefe : state.teachers;
+          const pick = poolT[(di * 3 + p * 2 + String(cell.s).length) % poolT.length];
+          setCell(sh.id, c.key, di, p, { s: cell.s, t: pick.name });
+          n++;
+        }
+      });
+    });
+  }
+  save(); return n;
+}
+
+/* ---------- navigation ---------- */
+function showSection(id) {
+  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === 'sec-' + id));
+  document.querySelectorAll('.mainnav button').forEach((b) => b.classList.toggle('active', b.dataset.section === id));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------- school chrome ---------- */
+function schoolName() { return state.school.name.trim() || 'চাঁপাতলা সরকারি প্রাথমিক বিদ্যালয়'; }
+function schoolMeta() {
+  const parts = [state.school.type.trim(), state.school.upazila.trim() && 'উপজেলা: ' + state.school.upazila.trim(), state.school.district.trim() && 'জেলা: ' + state.school.district.trim()].filter(Boolean);
+  return parts.join(' · ') || 'সরকারি প্রাথমিক বিদ্যালয়';
+}
+function renderChrome() {
+  $('brandSchool').textContent = schoolName();
+  $('heroSchoolName').textContent = schoolName();
+  $('heroSchoolMeta').textContent = schoolMeta();
+  $('footSchool').textContent = schoolName();
+  $('yearBadge').textContent = state.school.year || '২০২৭';
+}
+
+/* ---------- routine view ---------- */
+function renderTabs() {
+  resolveView();
+  $('shiftTabs').innerHTML = shifts().map((s) =>
+    `<button type="button" role="tab" data-shift="${s.id}" class="${state.view.shift === s.id ? 'active' : ''}">${esc(s.label)}</button>`).join('');
+  $('classTabs').innerHTML = classes().map((c) =>
+    `<button type="button" role="tab" data-cls="${c.key}" class="${state.view.cls === c.key ? 'active' : ''}">${esc(c.label)}</button>`).join('');
+  $('afternoonSettings').hidden = state.settings.shiftMode !== 'double';
+}
+function routineTableHTML(shiftId, clsKey, interactive) {
+  const shift = shiftById(shiftId);
+  const cols = columnsFor(shift);
+  const head = cols.map((c) => c.type === 'break'
+    ? `<th>${esc(c.label)}<small>${fmtTime(c.start)}–${fmtTime(c.end)}</small></th>`
+    : `<th>${esc(c.label)}<small>${fmtTime(c.start)}–${fmtTime(c.end)}</small></th>`).join('');
+  const body = DAYS.map((day, di) => {
+    const cells = cols.map((c) => {
+      if (c.type === 'break') return `<td class="break-col">${fmtTime(c.start)}<br>–<br>${fmtTime(c.end)}</td>`;
+      const cell = getCell(shiftId, clsKey, di, c.idx);
+      const locked = interactive ? '' : ' style="cursor:default"';
+      return `<td class="cell${cell.s ? '' : ' empty'}${interactive ? '' : ' locked'}"${interactive ? ` data-shift="${shiftId}" data-cls="${clsKey}" data-day="${di}" data-period="${c.idx}" tabindex="0" role="button" aria-label="${esc(day)} ${esc(c.label)} সম্পাদনা করুন"` : locked}>
+        ${cell.s ? `<span class="subj">${esc(cell.s)}</span>` : '<span class="subj">—</span>'}
+        ${cell.t ? `<span class="teach">${esc(cell.t)}</span>` : ''}
+      </td>`;
+    }).join('');
+    return `<tr><th scope="row">${esc(day)}</th>${cells}</tr>`;
+  }).join('');
+  return `<table class="routine"><thead><tr><th>বার \\ পিরিয়ড</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+function renderRoutine() {
+  resolveView(); ensureRoutines();
+  const shift = shiftById(state.view.shift);
+  const cls = CLASS_DEFS.find((c) => c.key === state.view.cls);
+  $('routineHeading').textContent = schoolName() + ' — সাপ্তাহিক ক্লাস রুটিন';
+  $('routineMeta').textContent = `${shift.label} · ${cls ? cls.label : ''} · শিক্ষাবর্ষ ${state.school.year || '২০২৭'} · ${schoolMeta()}`;
+  $('routineTableWrap').innerHTML = routineTableHTML(shift.id, state.view.cls, true);
+  renderStats();
+}
+function renderStats() {
+  $('statTeachers').textContent = bn(state.teachers.length);
+  $('statClasses').textContent = bn(classes().length);
+  $('statNotices').textContent = bn(NOTICES.length);
+  $('statLessons').textContent = bn(LESSONS.length);
+}
+
+/* ---------- cell editor ---------- */
+let editing = null;
+function openCellEditor(shiftId, clsKey, dayIdx, periodIdx) {
+  editing = { shiftId, clsKey, dayIdx, periodIdx };
+  const shift = shiftById(shiftId);
+  const cls = CLASS_DEFS.find((c) => c.key === clsKey);
+  const cell = getCell(shiftId, clsKey, dayIdx, periodIdx);
+  $('cellTitle').textContent = `${cls ? cls.label : ''} · ${DAYS[dayIdx]} · পিরিয়ড ${bn(periodIdx + 1)} (${shift.label})`;
+  $('cellSubject').value = cell.s || '';
+  const sel = $('cellTeacherSelect');
+  sel.innerHTML = '<option value="">— শিক্ষক নির্বাচন করুন —</option>' + state.teachers.map((t) =>
+    `<option value="${esc(t.name)}">${esc(t.name)}${t.subject ? ' (' + esc(t.subject) + ')' : ''}</option>`).join('');
+  const inList = state.teachers.some((t) => t.name === cell.t);
+  sel.value = inList ? cell.t : '';
+  $('cellTeacherText').value = (!inList && cell.t) ? cell.t : '';
+  const dlg = $('cellDialog');
+  if (!dlg.open) dlg.showModal();
+  $('cellSubject').focus();
+}
+function closeCellEditor() { const d = $('cellDialog'); if (d.open) d.close(); editing = null; }
+function saveCellEditor() {
+  if (!editing) return;
+  const subj = $('cellSubject').value.trim();
+  const teach = $('cellTeacherText').value.trim() || $('cellTeacherSelect').value;
+  setCell(editing.shiftId, editing.clsKey, editing.dayIdx, editing.periodIdx, { s: subj, t: teach });
+  save(); renderRoutine(); renderTeacherList(); renderTeacherRoutine();
+  closeCellEditor(); toast('ঘর আপডেট করা হয়েছে');
+}
+
+/* ---------- teachers ---------- */
+function teacherPeriodCount(name) {
+  let n = 0;
+  for (const sh of shifts()) for (const c of classes()) for (let di = 0; di < DAYS.length; di++)
+    for (let p = 0; p < sh.periods; p++) if (getCell(sh.id, c.key, di, p).t === name) n++;
+  return n;
+}
+function renderTeacherList() {
+  $('teacherCount').textContent = bn(state.teachers.length);
+  const body = $('teacherListBody');
+  if (!state.teachers.length) {
+    body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted)">এখনো কোনো শিক্ষক যোগ করা হয়নি। উপরের ফর্ম থেকে যোগ করুন।</td></tr>';
+  } else {
+    body.innerHTML = state.teachers.map((t, i) =>
+      `<tr><td class="center">${bn(i + 1)}</td><td><strong>${esc(t.name)}</strong></td><td>${esc(t.subject || '—')}</td><td class="center">${bn(teacherPeriodCount(t.name))}টি</td><td class="center"><button type="button" class="mini-btn" data-del-teacher="${esc(t.id)}">মুছুন</button></td></tr>`).join('');
+  }
+  const sel = $('teacherRoutineSelect');
+  const prev = sel.value;
+  sel.innerHTML = state.teachers.length
+    ? state.teachers.map((t) => `<option value="${esc(t.name)}">${esc(t.name)}${t.subject ? ' — ' + esc(t.subject) : ''}</option>`).join('')
+    : '<option value="">(শিক্ষক যোগ করুন)</option>';
+  if (state.teachers.some((t) => t.name === prev)) sel.value = prev;
+  renderStats();
+}
+function renderTeacherRoutine() {
+  const wrap = $('teacherRoutineWrap');
+  const name = $('teacherRoutineSelect').value;
+  if (!name) { wrap.innerHTML = '<p class="hint">শিক্ষক তালিকায় নাম যোগ করলে এখানে তাঁর আলাদা রুটিন দেখা যাবে।</p>'; return; }
+  const blocks = [];
+  for (const sh of shifts()) {
+    for (const c of classes()) {
+      let has = false;
+      for (let di = 0; di < DAYS.length && !has; di++) for (let p = 0; p < sh.periods; p++)
+        if (getCell(sh.id, c.key, di, p).t === name && getCell(sh.id, c.key, di, p).s) has = true;
+      if (!has) continue;
+      const cols = columnsFor(sh).filter((x) => x.type === 'period');
+      const head = cols.map((x) => `<th>${esc(x.label)}<small>${fmtTime(x.start)}–${fmtTime(x.end)}</small></th>`).join('');
+      const rows = DAYS.map((day, di) => {
+        const cells = cols.map((x) => {
+          const cell = getCell(sh.id, c.key, di, x.idx);
+          return cell.t === name && cell.s
+            ? `<td><span class="subj">${esc(cell.s)}</span></td>`
+            : '<td style="color:#c3d0c7">·</td>';
+        }).join('');
+        return `<tr><th scope="row">${esc(day)}</th>${cells}</tr>`;
+      }).join('');
+      blocks.push(`<h4 style="margin:16px 0 6px;color:var(--green-900)">${esc(sh.label)} — ${esc(c.label)}</h4><div class="table-wrap" style="box-shadow:none"><table class="routine"><thead><tr><th>বার</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`);
+    }
+  }
+  wrap.innerHTML = blocks.length ? blocks.join('') : '<p class="hint">এই শিক্ষকের নামে এখনো কোনো পিরিয়ড বসানো হয়নি। রুটিন পেজে ঘর এডিট করে বা “শিক্ষক বসান” বোতামে তাঁকে অ্যাসাইন করুন।</p>';
+}
+function addTeacher() {
+  const name = $('teacherName').value.trim();
+  if (!name) { toast('শিক্ষকের নাম লিখুন'); $('teacherName').focus(); return; }
+  state.teachers.push({ id: uid(), name, subject: $('teacherSubject').value.trim() });
+  $('teacherName').value = ''; $('teacherSubject').value = '';
+  save(); renderTeacherList(); renderTeacherRoutine();
+  toast('শিক্ষক যোগ করা হয়েছে: ' + name);
+}
+
+/* ---------- lessons & notices ---------- */
+function fillFilter(selectId, values, allLabel) {
+  const el = $(selectId);
+  el.innerHTML = `<option value="all">${esc(allLabel)}</option>` + values.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+}
+function lessonCard(l) {
+  return `<article class="info-card">
+    <h3>${esc(l.title)}</h3>
+    <div class="tags"><span class="tag">${esc(l.clsLabel)}</span><span class="tag">${esc(l.subject)}</span><span class="tag">${esc(l.duration)}</span><span class="sample-badge">নমুনা কাঠামো</span></div>
+    <details>
+      <summary>পূর্ণ পাঠ পরিকল্পনা দেখুন</summary>
+      <p><strong>শিখনফল:</strong></p>
+      <ul>${l.objectives.map((o) => `<li>${esc(o)}</li>`).join('')}</ul>
+      <p><strong>উপকরণ:</strong> ${esc(l.materials.join(', '))}</p>
+      <p><strong>ধাপসমূহ:</strong></p>
+      <ul>${l.steps.map((s) => `<li><strong>${esc(s.name)} (${esc(s.time)}):</strong> শিক্ষক — ${esc(s.teacher)} শিক্ষার্থী — ${esc(s.student)}</li>`).join('')}</ul>
+      <p><strong>মূল্যায়ন:</strong> ${esc(l.evaluation)}</p>
+      <p><strong>বাড়ির কাজ:</strong> ${esc(l.homework)}</p>
+    </details>
+  </article>`;
+}
+function renderLessons() {
+  const q = $('lessonSearch').value.trim().toLowerCase();
+  const cf = $('lessonClassFilter').value || 'all';
+  const sf = $('lessonSubjectFilter').value || 'all';
+  const list = LESSONS.filter((l) =>
+    (cf === 'all' || l.clsLabel === cf) &&
+    (sf === 'all' || l.subject === sf) &&
+    (!q || (l.title + l.subject + l.clsLabel).toLowerCase().includes(q)));
+  $('lessonGrid').innerHTML = list.length ? list.map(lessonCard).join('') : '<div class="empty-state">মিলে যাওয়া পাঠ পরিকল্পনা পাওয়া যায়নি। ফিল্টার বদলে দেখুন।</div>';
+}
+function noticeCard(n) {
+  return `<article class="info-card">
+    <h3>${esc(n.title)}</h3>
+    <div class="tags"><span class="tag">${esc(n.cat)}</span>${n.sample ? '<span class="sample-badge">নমুনা</span>' : ''}</div>
+    <p class="meta">${esc(n.date)} · স্মারক: ${esc(n.ref)} · ${esc(n.org)}</p>
+    <p>${esc(n.summary)}</p>
+  </article>`;
+}
+function renderNotices() {
+  const q = $('noticeSearch').value.trim().toLowerCase();
+  const cf = $('noticeCatFilter').value || 'all';
+  const list = NOTICES.filter((n) => (cf === 'all' || n.cat === cf) && (!q || (n.title + n.summary).toLowerCase().includes(q)));
+  $('noticeGrid').innerHTML = list.length ? list.map(noticeCard).join('') : '<div class="empty-state">মিলে যাওয়া নোটিশ পাওয়া যায়নি।</div>';
+}
+function renderHomePreviews() {
+  $('homeNotices').innerHTML = NOTICES.slice(0, 3).map((n) =>
+    `<div class="mini-item"><strong>${esc(n.title)}</strong><span>${esc(n.cat)} · ${esc(n.date)}</span></div>`).join('');
+  $('homeLessons').innerHTML = LESSONS.slice(0, 3).map((l) =>
+    `<div class="mini-item"><strong>${esc(l.title)}</strong><span>${esc(l.clsLabel)} · ${esc(l.subject)}</span></div>`).join('');
+}
+
+/* ---------- application letter ---------- */
+let appSubject = 'ছুটির আবেদন';
+function fmtDateInput(v) {
+  if (!v) return '…………';
+  const [y, m, d] = v.split('-');
+  return bn(`${d}/${m}/${y}`);
+}
+function letterHTML() {
+  const to = $('appTo').value.trim() || 'প্রধান শিক্ষক';
+  const applicant = $('appApplicant').value.trim() || '………………';
+  const post = $('appPost').value.trim() || 'সহকারী শিক্ষক';
+  const cs = $('appClassSubject').value.trim();
+  const from = $('appFromDate').value, toDate = $('appToDate').value;
+  const dates = (from || toDate)
+    ? `<p>আমার ছুটির প্রয়োজনীয় সময়: ${fmtDateInput(from)} হতে ${fmtDateInput(toDate)} পর্যন্ত${cs ? '। এই সময়ে ' + esc(cs) + '-এর পাঠদানে বিকল্প ব্যবস্থা রাখার অনুরোধ জানাচ্ছি' : ''}।</p>`
+    : (cs ? `<p>এই সময়ে ${esc(cs)}-এর পাঠদানে বিকল্প ব্যবস্থা রাখার অনুরোধ জানাচ্ছি।</p>` : '');
+  const reason = $('appReason').value.trim();
+  return `<div class="l-head"><strong>${esc(schoolName())}</strong><span>${esc(schoolMeta())}</span></div>
+<p>তারিখ: ${fmtDateInput(new Date().toISOString().slice(0, 10))}</p>
+<p>বরাবর,<br>${esc(to)}<br>${esc(schoolName())}</p>
+<p><strong>বিষয়: ${esc(appSubject)}।</strong></p>
+<p>জনাব,</p>
+<p>সবিনয় নিবেদন এই যে, আমি ${esc(schoolName())}-এর ${esc(post)} হিসেবে কর্মরত আছি।${reason ? ' ' + esc(reason) : ''}</p>
+${dates}
+<p>অতএব, আপনার নিকট বিনীত প্রার্থনা — আমার আবেদনটি বিবেচনা করে ছুটি মঞ্জুর করতে আপনার সদয় মর্জি হয়।</p>
+<p>বিনীত নিবেদক,</p>
+<div class="sig"><p>…………………………<br>${esc(applicant)}<br>${esc(post)}<br>${esc(schoolName())}</p></div>`;
+}
+function renderLetter() { $('appPreview').innerHTML = letterHTML(); }
+const TEMPLATES = {
+  cl: { subject: 'নৈমিত্তিক ছুটির আবেদন', to: 'প্রধান শিক্ষক', reason: 'পারিবারিক জরুরি প্রয়োজনে আমাকে নির্ধারিত সময়ের জন্য বিদ্যালয়ে উপস্থিত থাকা সম্ভব হচ্ছে না বিধায় নৈমিত্তিক ছুটির আবেদন করছি।' },
+  earned: { subject: 'অর্জিত ছুটির আবেদন', to: 'প্রধান শিক্ষক', reason: 'ব্যক্তিগত প্রয়োজনে আমাকে কিছুদিনের জন্য বিদ্যালয়ের বাইরে অবস্থান করতে হবে বিধায় অর্জিত ছুটির আবেদন করছি।' },
+  sick: { subject: 'চিকিৎসা ছুটির আবেদন', to: 'প্রধান শিক্ষক', reason: 'আমি শারীরিক অসুস্থতার কারণে পাঠদানে অসমর্থ বিধায় চিকিৎসা ছুটির আবেদন করছি। প্রয়োজনীয় চিকিৎসা কাগজপত্র সংযুক্ত করা হলো।' },
+  general: { subject: 'সাধারণ আবেদন', to: 'প্রধান শিক্ষক', reason: '' },
+};
+function applyTemplate(key) {
+  const t = TEMPLATES[key]; if (!t) return;
+  appSubject = t.subject;
+  $('appTo').value = t.to; $('appReason').value = t.reason;
+  renderLetter();
+}
+
+/* ---------- print ---------- */
+function printRoutineSheet() {
+  const shift = shiftById(state.view.shift);
+  const cls = CLASS_DEFS.find((c) => c.key === state.view.cls);
+  const cols = columnsFor(shift);
+  const head = cols.map((c) => `<th>${esc(c.label)}<br><small>${fmtTime(c.start)}–${fmtTime(c.end)}</small></th>`).join('');
+  const body = DAYS.map((day, di) => {
+    const cells = cols.map((c) => {
+      if (c.type === 'break') return `<td>${esc(c.label)}</td>`;
+      const cell = getCell(shift.id, state.view.cls, di, c.idx);
+      return `<td>${cell.s ? `<span class="subj">${esc(cell.s)}</span>` : ''}${cell.t ? `<span class="teach">${esc(cell.t)}</span>` : ''}</td>`;
+    }).join('');
+    return `<tr><th scope="row">${esc(day)}</th>${cells}</tr>`;
+  }).join('');
+  $('printSheet').innerHTML = `
+    <div class="p-head">
+      <div class="p-school">${esc(schoolName())}</div>
+      <div class="p-sub">${esc(schoolMeta())}</div>
+    </div>
+    <div class="p-title">সাপ্তাহিক ক্লাস রুটিন</div>
+    <p class="p-meta">${esc(shift.label)} · ${esc(cls ? cls.label : '')} · শিক্ষাবর্ষ ${esc(state.school.year || '')}</p>
+    <table><thead><tr><th>বার \\ পিরিয়ড</th>${head}</tr></thead><tbody>${body}</tbody></table>
+    <div class="p-foot"><span>শ্রেণি শিক্ষক: ……………………</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
+  window.print();
+}
+function printLetterSheet() {
+  $('printSheet').innerHTML = `<div class="letter-print">${letterHTML()}</div>`;
+  window.print();
+}
+
+/* ---------- events ---------- */
+function bindEvents() {
+  document.querySelectorAll('.mainnav button').forEach((b) => b.addEventListener('click', () => showSection(b.dataset.section)));
+  document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => showSection(b.dataset.goto)));
+
+  const schoolMap = { schoolNameInput: 'name', schoolTypeInput: 'type', upazilaInput: 'upazila', districtInput: 'district', headTeacherInput: 'headTeacher', yearInput: 'year' };
+  Object.entries(schoolMap).forEach(([id, key]) => {
+    $(id).addEventListener('input', () => {
+      state.school[key] = $(id).value; save(); renderChrome(); renderRoutine(); renderLetter();
+    });
+  });
+
+  document.querySelectorAll('input[name="shiftMode"]').forEach((r) => r.addEventListener('change', () => {
+    state.settings.shiftMode = r.value; state.view.shift = 'morning';
+    ensureRoutines(); save(); renderTabs(); renderRoutine(); renderTeacherList(); renderTeacherRoutine();
+  }));
+  $('preToggle').addEventListener('change', () => {
+    state.settings.includePre = $('preToggle').checked;
+    ensureRoutines(); save(); renderTabs(); renderRoutine(); renderTeacherRoutine();
+    toast(state.settings.includePre ? 'প্রাক-প্রাথমিক শ্রেণি রুটিনে অন্তর্ভুক্ত করা হয়েছে' : 'প্রাক-প্রাথমিক শ্রেণি রুটিন থেকে বাদ দেওয়া হয়েছে');
+  });
+
+  const settingsMap = { periodsInput: 'periods', startInput: 'start', durationInput: 'duration', breakAfterInput: 'breakAfter', breakMinutesInput: 'breakMinutes', afternoonStartInput: 'aftStart', afternoonPeriodsInput: 'aftPeriods', afternoonDurationInput: 'aftDuration' };
+  Object.entries(settingsMap).forEach(([id, key]) => {
+    $(id).addEventListener('change', () => {
+      state.settings[key] = $(id).value; ensureRoutines(); save(); renderRoutine(); renderTeacherRoutine();
+    });
+  });
+
+  $('shiftTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-shift]'); if (!b) return;
+    state.view.shift = b.dataset.shift; save(); renderTabs(); renderRoutine();
+  });
+  $('classTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cls]'); if (!b) return;
+    state.view.cls = b.dataset.cls; save(); renderTabs(); renderRoutine();
+  });
+
+  $('routineTableWrap').addEventListener('click', (e) => {
+    const td = e.target.closest('td.cell'); if (!td) return;
+    openCellEditor(td.dataset.shift, td.dataset.cls, +td.dataset.day, +td.dataset.period);
+  });
+  $('routineTableWrap').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const td = e.target.closest('td.cell'); if (!td) return;
+    e.preventDefault();
+    openCellEditor(td.dataset.shift, td.dataset.cls, +td.dataset.day, +td.dataset.period);
+  });
+
+  $('genBtn').addEventListener('click', () => {
+    state.routine = buildRoutineObject();
+    if (state.teachers.length) assignTeachers();
+    save(); renderRoutine(); renderTeacherList(); renderTeacherRoutine();
+    toast('নতুন রুটিন তৈরি হয়েছে' + (state.teachers.length ? ' — শিক্ষক তালিকা থেকেও নাম বসানো হয়েছে' : ''));
+  });
+  $('assignBtn').addEventListener('click', () => {
+    const n = assignTeachers();
+    if (n) { renderRoutine(); renderTeacherList(); renderTeacherRoutine(); toast('রুটিনে শিক্ষকের নাম বসানো হয়েছে'); }
+  });
+  $('printRoutineBtn').addEventListener('click', printRoutineSheet);
+
+  $('backupBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'routine-backup.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('ব্যাকআপ ফাইল ডাউনলোড হয়েছে');
+  });
+
+  let resetArmed = false, resetTimer = null;
+  $('resetBtn').addEventListener('click', () => {
+    const btn = $('resetBtn');
+    if (!resetArmed) {
+      resetArmed = true; btn.textContent = '⚠ নিশ্চিত করতে আবার ক্লিক করুন';
+      resetTimer = setTimeout(() => { resetArmed = false; btn.textContent = 'সব মুছে ফেলুন'; }, 4000);
+      return;
+    }
+    clearTimeout(resetTimer); resetArmed = false; btn.textContent = 'সব মুছে ফেলুন';
+    const d = defaultState();
+    state.school = d.school; state.settings = d.settings; state.teachers = []; state.routine = buildRoutineObject(); state.view = d.view;
+    localStorage.removeItem(LS_KEY); save();
+    syncSettingsInputs(); renderChrome(); renderTabs(); renderRoutine(); renderTeacherList(); renderTeacherRoutine(); renderLetter();
+    toast('সব তথ্য মুছে ডিফল্ট অবস্থায় ফিরিয়ে আনা হয়েছে');
+  });
+
+  $('teacherAddBtn').addEventListener('click', addTeacher);
+  $('teacherName').addEventListener('keydown', (e) => { if (e.key === 'Enter') addTeacher(); });
+  $('teacherListBody').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-del-teacher]'); if (!b) return;
+    state.teachers = state.teachers.filter((t) => String(t.id) !== b.dataset.delTeacher);
+    save(); renderTeacherList(); renderTeacherRoutine(); toast('শিক্ষক তালিকা থেকে মুছে দেওয়া হয়েছে');
+  });
+  $('teacherRoutineSelect').addEventListener('change', renderTeacherRoutine);
+
+  $('cellSaveBtn').addEventListener('click', saveCellEditor);
+  $('cellCancelBtn').addEventListener('click', closeCellEditor);
+  $('cellClearBtn').addEventListener('click', () => {
+    if (!editing) return;
+    setCell(editing.shiftId, editing.clsKey, editing.dayIdx, editing.periodIdx, { s: '', t: '' });
+    save(); renderRoutine(); renderTeacherList(); renderTeacherRoutine();
+    closeCellEditor(); toast('ঘর খালি করা হয়েছে');
+  });
+
+  ['lessonSearch'].forEach((id) => $(id).addEventListener('input', renderLessons));
+  ['lessonClassFilter', 'lessonSubjectFilter'].forEach((id) => $(id).addEventListener('change', renderLessons));
+  $('noticeSearch').addEventListener('input', renderNotices);
+  $('noticeCatFilter').addEventListener('change', renderNotices);
+
+  ['appTo', 'appApplicant', 'appPost', 'appClassSubject', 'appFromDate', 'appToDate', 'appReason'].forEach((id) => {
+    $(id).addEventListener('input', renderLetter);
+    $(id).addEventListener('change', renderLetter);
+  });
+  document.querySelectorAll('[data-template]').forEach((b) => b.addEventListener('click', () => applyTemplate(b.dataset.template)));
+  $('appPrintBtn').addEventListener('click', printLetterSheet);
+}
+
+/* ---------- init ---------- */
+function syncSettingsInputs() {
+  const s = state.settings, sch = state.school;
+  $('schoolNameInput').value = sch.name || '';
+  $('schoolTypeInput').value = sch.type || '';
+  $('upazilaInput').value = sch.upazila || '';
+  $('districtInput').value = sch.district || '';
+  $('headTeacherInput').value = sch.headTeacher || '';
+  $('yearInput').value = sch.year || '';
+  $('preToggle').checked = !!s.includePre;
+  document.querySelectorAll('input[name="shiftMode"]').forEach((r) => { r.checked = r.value === s.shiftMode; });
+  $('periodsInput').value = s.periods; $('startInput').value = s.start; $('durationInput').value = s.duration;
+  $('breakAfterInput').value = s.breakAfter; $('breakMinutesInput').value = s.breakMinutes;
+  $('afternoonStartInput').value = s.aftStart; $('afternoonPeriodsInput').value = s.aftPeriods; $('afternoonDurationInput').value = s.aftDuration;
+}
+function init() {
+  load();
+  $('subjectList').innerHTML = ALL_SUBJECTS.map((s) => `<option value="${esc(s)}">`).join('');
+  ensureRoutines();
+  if (state.teachers.length && !Object.values(state.routine).some((sh) => Object.values(sh).flat(2).some((c) => c && c.t))) {
+    assignTeachers();
+  }
+  syncSettingsInputs();
+  fillFilter('lessonClassFilter', [...new Set(LESSONS.map((l) => l.clsLabel))], 'সব শ্রেণি');
+  fillFilter('lessonSubjectFilter', [...new Set(LESSONS.map((l) => l.subject))], 'সব বিষয়');
+  fillFilter('noticeCatFilter', [...new Set(NOTICES.map((n) => n.cat))], 'সব বিভাগ');
+  bindEvents();
+  renderChrome(); renderTabs(); renderRoutine();
+  renderTeacherList(); renderTeacherRoutine();
+  renderLessons(); renderNotices(); renderHomePreviews();
+  applyTemplate('cl');
+  save();
+}
+document.addEventListener('DOMContentLoaded', init);

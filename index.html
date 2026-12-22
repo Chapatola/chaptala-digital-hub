@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>প্রাথমিক ডিজিটাল হাব — ক্লাস রুটিন জেনারেটর</title>
+<meta name="description" content="সরকারি প্রাথমিক বিদ্যালয়ের জন্য ক্লাস রুটিন জেনারেটর, শিক্ষক তালিকা, পাঠ পরিকল্পনা, নোটিশ ও আবেদনপত্র তৈরি ও প্রিন্টের হাব।">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar no-print">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">প</div>
+    <div>
+      <strong>প্রাথমিক ডিজিটাল হাব</strong>
+      <span id="brandSchool">চাঁপাতলা সরকারি প্রাথমিক বিদ্যালয়</span>
+    </div>
+  </div>
+  <nav class="mainnav" aria-label="মূল মেনু">
+    <button type="button" data-section="home" class="active">হোম</button>
+    <button type="button" data-section="routine">ক্লাস রুটিন</button>
+    <button type="button" data-section="teachers">শিক্ষক তালিকা</button>
+    <button type="button" data-section="lessons">পাঠ পরিকল্পনা</button>
+    <button type="button" data-section="notices">নোটিশ</button>
+    <button type="button" data-section="forms">আবেদনপত্র</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ============ HOME ============ -->
+  <section id="sec-home" class="page active">
+    <div class="hero">
+      <p class="hero-kicker">শিক্ষকের পাশে, শিক্ষার পথে</p>
+      <h1 id="heroSchoolName">চাঁপাতলা সরকারি প্রাথমিক বিদ্যালয়</h1>
+      <p id="heroSchoolMeta" class="hero-meta">সরকারি প্রাথমিক বিদ্যালয়</p>
+      <p class="hero-sub">এক শিফট, দুই শিফট ও প্রাক-প্রাথমিকসহ পুরো সপ্তাহের ক্লাস রুটিন তৈরি করুন এক ক্লিকে —
+        যেকোনো ঘরে ক্লিক করে বিষয় ও শিক্ষকের নাম বদলান, সময় নিজের মতো সাজান, আর স্কুলের নামসহ অফিসিয়াল রুটিন প্রিন্ট করুন।</p>
+      <div class="hero-actions">
+        <button type="button" class="btn primary" data-goto="routine">ক্লাস রুটিন তৈরি করুন</button>
+        <button type="button" class="btn" data-goto="teachers">শিক্ষক তালিকা সাজান</button>
+      </div>
+      <dl class="stats">
+        <div><dt id="statTeachers">০</dt><dd>শিক্ষক তালিকায়</dd></div>
+        <div><dt id="statClasses">৫</dt><dd>শ্রেণি</dd></div>
+        <div><dt id="statNotices">০</dt><dd>নোটিশ / পরিপত্র</dd></div>
+        <div><dt id="statLessons">০</dt><dd>পাঠ পরিকল্পনা</dd></div>
+      </dl>
+    </div>
+
+    <h2 class="section-title">হাবের টুলসমূহ</h2>
+    <div class="card-grid">
+      <button type="button" class="tool-card" data-goto="routine">
+        <span class="tool-icon">🗓</span><strong>ক্লাস রুটিন জেনারেটর</strong>
+        <small>শিফট ও ক্লাস বেছে সপ্তাহের রুটিন, সেল এডিট, শিক্ষক অ্যাসাইন ও প্রিন্ট</small>
+      </button>
+      <button type="button" class="tool-card" data-goto="teachers">
+        <span class="tool-icon">👩‍🏫</span><strong>শিক্ষক তালিকা ও রুটিন</strong>
+        <small>শিক্ষক যোগ করুন, বিষয় অনুযায়ী অ্যাসাইন করুন, শিক্ষকভিত্তিক রুটিন দেখুন</small>
+      </button>
+      <button type="button" class="tool-card" data-goto="lessons">
+        <span class="tool-icon">📘</span><strong>পাঠ পরিকল্পনা</strong>
+        <small>শ্রেণি ও বিষয় অনুযায়ী নমুনা দৈনিক পাঠ পরিকল্পনা খুঁজুন</small>
+      </button>
+      <button type="button" class="tool-card" data-goto="notices">
+        <span class="tool-icon">📢</span><strong>নোটিশ ও পরিপত্র</strong>
+        <small>প্রাথমিক শিক্ষা সংক্রান্ত নোটিশের সারাংশ ও বিভাগভিত্তিক তালিকা</small>
+      </button>
+      <button type="button" class="tool-card" data-goto="forms">
+        <span class="tool-icon">📄</span><strong>আবেদনপত্র তৈরি</strong>
+        <small>ছুটিসহ সাধারণ আবেদনপত্র পূরণ করে প্রিন্টের জন্য তৈরি করুন</small>
+      </button>
+      <button type="button" class="tool-card" data-goto="routine">
+        <span class="tool-icon">🖨</span><strong>অফিসিয়াল প্রিন্ট</strong>
+        <small>বিদ্যালয়ের নাম ও লোগো-সংক্রান্ত তথ্যসহ পরিষ্কার A4 প্রিন্ট আউটপুট</small>
+      </button>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <h2 class="section-title">সাম্প্রতিক নোটিশ</h2>
+        <div id="homeNotices" class="mini-list"></div>
+        <button type="button" class="btn ghost" data-goto="notices">সব নোটিশ দেখুন →</button>
+      </div>
+      <div>
+        <h2 class="section-title">নমুনা পাঠ পরিকল্পনা</h2>
+        <div id="homeLessons" class="mini-list"></div>
+        <button type="button" class="btn ghost" data-goto="lessons">সব পাঠ পরিকল্পনা →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ROUTINE ============ -->
+  <section id="sec-routine" class="page">
+    <h1 class="page-title">ক্লাস রুটিন জেনারেটর <span class="year-badge">শিক্ষাবর্ষ <span id="yearBadge">২০২৭</span></span></h1>
+    <p class="page-sub">শিফট ও ক্লাস বেছে নিলেই পুরো সপ্তাহের রুটিন তৈরি। টেবিলের যেকোনো ঘরে ক্লিক করে বিষয় ও শিক্ষকের নাম বদলানো যায়।</p>
+
+    <div class="panel">
+      <h3>বিদ্যালয়ের তথ্য <small>(সব প্রিন্টে অটোমেটিক বসবে)</small></h3>
+      <div class="form-grid">
+        <label>বিদ্যালয়ের নাম
+          <input id="schoolNameInput" type="text" placeholder="বিদ্যালয়ের পূর্ণ নাম লিখুন">
+        </label>
+        <label>বিদ্যালয়ের ধরন
+          <input id="schoolTypeInput" type="text" placeholder="সরকারি প্রাথমিক বিদ্যালয়">
+        </label>
+        <label>উপজেলা
+          <input id="upazilaInput" type="text" placeholder="উপজেলার নাম">
+        </label>
+        <label>জেলা
+          <input id="districtInput" type="text" placeholder="জেলার নাম">
+        </label>
+        <label>প্রধান শিক্ষকের নাম
+          <input id="headTeacherInput" type="text" placeholder="প্রধান শিক্ষকের নাম">
+        </label>
+        <label>শিক্ষাবর্ষ
+          <input id="yearInput" type="text" inputmode="numeric" placeholder="২০২৭">
+        </label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>শিফট ও শ্রেণি</h3>
+      <div class="form-grid">
+        <fieldset class="radio-group">
+          <legend>শিফট</legend>
+          <label class="radio"><input type="radio" name="shiftMode" value="single" checked> এক শিফট</label>
+          <label class="radio"><input type="radio" name="shiftMode" value="double"> দুই শিফট</label>
+        </fieldset>
+        <label class="check-line"><input id="preToggle" type="checkbox"> প্রাক-প্রাথমিক শ্রেণিও অন্তর্ভুক্ত করুন</label>
+      </div>
+      <div id="afternoonSettings" class="form-grid extra" hidden>
+        <label>দ্বিতীয় শিফট শুরু <input id="afternoonStartInput" type="time" value="13:00"></label>
+        <label>দ্বিতীয় শিফটের পিরিয়ড সংখ্যা <input id="afternoonPeriodsInput" type="number" min="1" max="10" value="5"></label>
+        <label>দ্বিতীয় শিফটের পিরিয়ডের সময় (মিনিট) <input id="afternoonDurationInput" type="number" min="20" max="90" value="40"></label>
+      </div>
+      <div id="shiftTabs" class="tabs" role="tablist" aria-label="শিফট"></div>
+      <div id="classTabs" class="tabs" role="tablist" aria-label="শ্রেণি"></div>
+    </div>
+
+    <div class="panel">
+      <h3>সময় ও পিরিয়ড কাস্টমাইজ <small>(প্রথম শিফটের জন্য; দুই শিফটে দ্বিতীয় শিফটের শুরু উপরে)</small></h3>
+      <div class="form-grid">
+        <label>শুরু সময় <input id="startInput" type="time" value="09:00"></label>
+        <label>প্রতিদিন পিরিয়ড সংখ্যা <input id="periodsInput" type="number" min="1" max="10" value="6"></label>
+        <label>প্রতি পিরিয়ড (মিনিট) <input id="durationInput" type="number" min="20" max="90" value="45"></label>
+        <label>কত নম্বর পিরিয়ডের পর বিরতি <input id="breakAfterInput" type="number" min="0" max="10" value="3"></label>
+        <label>বিরতির সময় (মিনিট) <input id="breakMinutesInput" type="number" min="0" max="60" value="30"></label>
+      </div>
+      <p class="hint">সময় বদলালেই রুটিনের সময়স্তম্ভ আপডেট হবে। দিন: <strong>রবিবার–বৃহস্পতিবার</strong> (সরকারি প্রাথমিক বিদ্যালয়ের সাপ্তাহিক ছুটির ধাঁচ অনুযায়ী ডিফল্ট)।</p>
+    </div>
+
+    <div class="toolbar no-print">
+      <button type="button" id="genBtn" class="btn primary">↻ নতুন করে রুটিন তৈরি করুন</button>
+      <button type="button" id="assignBtn" class="btn">শিক্ষক তালিকা থেকে শিক্ষক বসান</button>
+      <button type="button" id="printRoutineBtn" class="btn">🖨 প্রিন্ট করুন</button>
+      <button type="button" id="backupBtn" class="btn ghost">ব্যাকআপ ডাউনলোড (JSON)</button>
+      <button type="button" id="resetBtn" class="btn danger-ghost">সব মুছে ফেলুন</button>
+    </div>
+
+    <div class="routine-head">
+      <h2 id="routineHeading">সাপ্তাহিক ক্লাস রুটিন</h2>
+      <p id="routineMeta"></p>
+    </div>
+    <div id="routineTableWrap" class="table-wrap"></div>
+    <p class="hint no-print">💡 টেবিলের যেকোনো ঘরে <strong>ক্লিক করলেই</strong> বিষয় ও শিক্ষকের নাম বদলানো যাবে। সব পরিবর্তন এই ব্রাউজারেই অটো-সেভ হয়।</p>
+  </section>
+
+  <!-- ============ TEACHERS ============ -->
+  <section id="sec-teachers" class="page">
+    <h1 class="page-title">শিক্ষক তালিকা</h1>
+    <p class="page-sub">শিক্ষকের নাম ও মূল বিষয় যোগ করুন — রুটিনের ঘরে এডিট করার সময় এবং “শিক্ষক বসান” বোতামে এই তালিকা থেকেই বেছে নেওয়া যাবে।</p>
+
+    <div class="panel">
+      <div class="form-grid">
+        <label>শিক্ষকের নাম <input id="teacherName" type="text" placeholder="যেমন: মোছা: রফিকুল ইসলাম"></label>
+        <label>মূল বিষয় <input id="teacherSubject" type="text" list="subjectList" placeholder="যেমন: গণিত"></label>
+      </div>
+      <button type="button" id="teacherAddBtn" class="btn primary">+ শিক্ষক যোগ করুন</button>
+    </div>
+
+    <p class="count-line">তালিকায় শিক্ষক: <strong id="teacherCount">০</strong> জন</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>#</th><th>নাম</th><th>মূল বিষয়</th><th>সাপ্তাহিক পিরিয়ড</th><th></th></tr></thead>
+        <tbody id="teacherListBody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h3>শিক্ষকভিত্তিক আলাদা রুটিন</h3>
+      <label>শিক্ষক বেছে নিন
+        <select id="teacherRoutineSelect"></select>
+      </label>
+      <div id="teacherRoutineWrap" class="table-wrap" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- ============ LESSONS ============ -->
+  <section id="sec-lessons" class="page">
+    <h1 class="page-title">পাঠ পরিকল্পনা</h1>
+    <p class="page-sub">শ্রেণি ও বিষয় অনুযায়ী নমুনা দৈনিক পাঠ পরিকল্পনা। নিজের শ্রেণির উপযোগী করে কাঠামোটি বদলে নিন।</p>
+    <div class="panel filters">
+      <label>খুঁজুন <input id="lessonSearch" type="search" placeholder="বিষয় বা পাঠের নাম…"></label>
+      <label>শ্রেণি <select id="lessonClassFilter"></select></label>
+      <label>বিষয় <select id="lessonSubjectFilter"></select></label>
+    </div>
+    <div id="lessonGrid" class="card-grid cols-2"></div>
+  </section>
+
+  <!-- ============ NOTICES ============ -->
+  <section id="sec-notices" class="page">
+    <h1 class="page-title">নোটিশ ও পরিপত্র</h1>
+    <p class="page-sub">বিভাগভিত্তিক নোটিশের সারাংশভিত্তিক তালিকা। <span class="sample-badge">নমুনা</span> চিহ্নিত এন্ট্রিগুলো কাঠামো দেখানোর জন্য — প্রকৃত নোটিশের জন্য সংশ্লিষ্ট অফিসের নির্দেশনা অনুসরণ করুন।</p>
+    <div class="panel filters">
+      <label>খুঁজুন <input id="noticeSearch" type="search" placeholder="নোটিশের শিরোনাম…"></label>
+      <label>বিভাগ <select id="noticeCatFilter"></select></label>
+    </div>
+    <div id="noticeGrid" class="card-grid cols-2"></div>
+  </section>
+
+  <!-- ============ FORMS ============ -->
+  <section id="sec-forms" class="page">
+    <h1 class="page-title">আবেদনপত্র তৈরি</h1>
+    <p class="page-sub">ছুটির আবেদনসহ সাধারণ আবেদনপত্র পূরণ করুন — ডানদিকে লাইভ প্রিভিউ, এক ক্লিকে প্রিন্ট। বিদ্যালয়ের নাম উপরের রুটিন পেজের “বিদ্যালয়ের তথ্য” থেকে অটোমেটিক আসবে।</p>
+
+    <div class="toolbar no-print">
+      <span>টেমপ্লেট:</span>
+      <button type="button" class="btn tpl" data-template="cl">নৈমিত্তিক ছুটি (CL)</button>
+      <button type="button" class="btn tpl" data-template="earned">অর্জিত ছুটি</button>
+      <button type="button" class="btn tpl" data-template="sick">চিকিৎসা ছুটি</button>
+      <button type="button" class="btn tpl" data-template="general">সাধারণ আবেদন</button>
+    </div>
+
+    <div class="two-col forms-layout">
+      <div class="panel">
+        <div class="form-grid single-col">
+          <label>বরাবর (কার কাছে) <input id="appTo" type="text" placeholder="প্রধান শিক্ষক"></label>
+          <label>আবেদনকারীর নাম <input id="appApplicant" type="text" placeholder="আপনার নাম"></label>
+          <label>পদবি <input id="appPost" type="text" placeholder="সহকারী শিক্ষক"></label>
+          <label>শ্রেণি / বিষয় (প্রযোজ্য হলে) <input id="appClassSubject" type="text" placeholder="যেমন: ৩য় শ্রেণি, বাংলা"></label>
+          <div class="form-grid">
+            <label>ছুটি শুরু <input id="appFromDate" type="date"></label>
+            <label>ছুটি শেষ <input id="appToDate" type="date"></label>
+          </div>
+          <label>কারণ / আবেদনের বিবরণ
+            <textarea id="appReason" rows="5" placeholder="ছুটির কারণ বিস্তারিত লিখুন…"></textarea>
+          </label>
+        </div>
+        <button type="button" id="appPrintBtn" class="btn primary">🖨 আবেদনপত্র প্রিন্ট করুন</button>
+      </div>
+      <div>
+        <h3 class="preview-title">প্রিভিউ</h3>
+        <div id="appPreview" class="letter"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer no-print">
+  <p><span id="footSchool">চাঁপাতলা সরকারি প্রাথমিক বিদ্যালয়</span> · প্রাথমিক ডিজিটাল হাব · তথ্য শুধু এই ডিভাইসের ব্রাউজারেই সংরক্ষিত হয় (localStorage)</p>
+  <p class="fine">নোটিশ ও পাঠ পরিকল্পনার নমুনা কনটেন্ট শিক্ষাগত উদ্দেশ্যে; অফিসিয়াল নির্দেশনা সংশ্লিষ্ট কর্তৃপক্ষের প্রকাশনা অনুযায়ী যাচাই করে নিন।</p>
+</footer>
+
+<!-- Cell editor -->
+<dialog id="cellDialog" class="no-print" aria-labelledby="cellTitle">
+  <h3 id="cellTitle">ঘর সম্পাদনা</h3>
+  <div class="form-grid single-col">
+    <label>বিষয়
+      <input id="cellSubject" type="text" list="subjectList" placeholder="বিষয়ের নাম লিখুন বা বেছে নিন">
+    </label>
+    <label>শিক্ষক (তালিকা থেকে)
+      <select id="cellTeacherSelect"></select>
+    </label>
+    <label>অথবা সরাসরি নাম লিখুন
+      <input id="cellTeacherText" type="text" placeholder="তালিকার বাইরের নাম হলে এখানে লিখুন">
+    </label>
+  </div>
+  <div class="dialog-actions">
+    <button type="button" id="cellClearBtn" class="btn danger-ghost">ঘর খালি করুন</button>
+    <span class="spacer"></span>
+    <button type="button" id="cellCancelBtn" class="btn ghost">বাতিল</button>
+    <button type="button" id="cellSaveBtn" class="btn primary">সংরক্ষণ করুন</button>
+  </div>
+</dialog>
+
+<datalist id="subjectList"></datalist>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="printSheet"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
