@@ -259,9 +259,25 @@ function resolveView() {
 }
 
 function timeToMin(t) { const [h, m] = String(t || '09:00').split(':').map((x) => parseInt(x, 10) || 0); return h * 60 + m; }
+function periodWord(mins) {
+  const h = Math.floor(mins / 60) % 24;
+  if (h >= 4 && h < 6) return 'ভোর';
+  if (h >= 6 && h < 12) return 'সকাল';
+  if (h >= 12 && h < 16) return 'দুপুর';
+  if (h >= 16 && h < 19) return 'বিকেল';
+  if (h >= 19 && h < 21) return 'সন্ধ্যা';
+  return 'রাত';
+}
 function fmtTime(mins) {
-  const h = Math.floor(mins / 60) % 24, m = mins % 60;
-  return bn(String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'));
+  const h24 = Math.floor(mins / 60) % 24, m = mins % 60;
+  let h12 = h24 % 12; if (h12 === 0) h12 = 12;
+  return bn(String(h12) + ':' + String(m).padStart(2, '0'));
+}
+function fmtTimeWithWord(mins) { return fmtTime(mins) + ' ' + periodWord(mins); }
+function fmtTimeRange(start, end) {
+  return periodWord(start) === periodWord(end)
+    ? fmtTime(start) + '–' + fmtTime(end) + ' ' + periodWord(end)
+    : fmtTimeWithWord(start) + '–' + fmtTimeWithWord(end);
 }
 /* shift-এর কলামসমূহ: পিরিয়ড ও (থাকলে) বিরতি/সমাবেশ */
 function columnsFor(shift) {
@@ -434,11 +450,11 @@ function routineTableHTML(shiftId, clsKey, interactive) {
   const shift = shiftById(shiftId);
   const cols = columnsFor(shift);
   const head = cols.map((c) => c.type === 'break'
-    ? `<th>${esc(c.label)}<small>${fmtTime(c.start)}–${fmtTime(c.end)}</small></th>`
-    : `<th>${esc(c.label)}<small>${fmtTime(c.start)}–${fmtTime(c.end)}</small></th>`).join('');
+    ? `<th>${esc(c.label)}<small>${fmtTimeRange(c.start, c.end)}</small></th>`
+    : `<th>${esc(c.label)}<small>${fmtTimeRange(c.start, c.end)}</small></th>`).join('');
   const body = DAYS.map((day, di) => {
     const cells = cols.map((c) => {
-      if (c.type !== 'period') return `<td class="break-col">${c.type === 'assembly' ? 'সমাবেশ<br>' : ''}${fmtTime(c.start)}<br>–<br>${fmtTime(c.end)}</td>`;
+      if (c.type !== 'period') return `<td class="break-col">${c.type === 'assembly' ? 'সমাবেশ<br>' : ''}${fmtTimeWithWord(c.start)}<br>–<br>${fmtTimeWithWord(c.end)}</td>`;
       const cell = getCell(shiftId, clsKey, di, c.idx);
       const locked = interactive ? '' : ' style="cursor:default"';
       return `<td class="cell${cell.s ? '' : ' empty'}${interactive ? '' : ' locked'}"${interactive ? ` data-shift="${shiftId}" data-cls="${clsKey}" data-day="${di}" data-period="${c.idx}" tabindex="0" role="button" aria-label="${esc(day)} ${esc(c.label)} সম্পাদনা করুন"` : locked}>
@@ -532,7 +548,7 @@ function renderTeacherRoutine() {
         if (getCell(sh.id, c.key, di, p).t === name && getCell(sh.id, c.key, di, p).s) has = true;
       if (!has) continue;
       const cols = columnsFor(sh).filter((x) => x.type === 'period');
-      const head = cols.map((x) => `<th>${esc(x.label)}<small>${fmtTime(x.start)}–${fmtTime(x.end)}</small></th>`).join('');
+      const head = cols.map((x) => `<th>${esc(x.label)}<small>${fmtTimeRange(x.start, x.end)}</small></th>`).join('');
       const rows = DAYS.map((day, di) => {
         const cells = cols.map((x) => {
           const cell = getCell(sh.id, c.key, di, x.idx);
@@ -793,7 +809,7 @@ function applyTemplate(key) {
 function routinePrintTableHTML(shiftId, clsKey) {
   const shift = shiftById(shiftId);
   const cols = columnsFor(shift);
-  const head = cols.map((c) => `<th>${esc(c.label)}<br><small>${fmtTime(c.start)}–${fmtTime(c.end)}</small></th>`).join('');
+  const head = cols.map((c) => `<th>${esc(c.label)}<br><small>${fmtTimeRange(c.start, c.end)}</small></th>`).join('');
   const body = DAYS.map((day, di) => {
     const cells = cols.map((c) => {
       if (c.type !== 'period') return `<td>${esc(c.label)}</td>`;
