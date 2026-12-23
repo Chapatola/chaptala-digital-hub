@@ -56,7 +56,7 @@ main{max-width:1180px;margin:0 auto;padding:22px 16px 30px}
 @media (prefers-reduced-motion:reduce){.page.active{animation:none}html{scroll-behavior:auto}}
 
 /* ---------- hero / home ---------- */
-.site-cover{width:100%;height:auto;display:block;border-radius:22px;box-shadow:var(--shadow);border:1px solid var(--line);margin-bottom:18px}
+.theme-cover{width:100%;display:block;height:clamp(150px,26vw,300px);object-fit:cover;object-position:center 38%;border-bottom:3px solid var(--amber)}
 .hero{
   background:linear-gradient(135deg,var(--green-800),var(--green-900) 70%);
   color:#fff;border-radius:22px;padding:34px 30px 26px;box-shadow:var(--shadow);
