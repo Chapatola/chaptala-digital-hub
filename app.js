@@ -888,15 +888,6 @@ function resultCardXml(st) {
     + docxCell(fmtVal(st.avg ? st.avg.total : null), { bold: true, align: 'center' })
     + docxCell(overallGrade, { bold: true, align: 'center' }) + '</w:tr>';
   const marksTable = docxTable(headRow1 + headRow2 + dataRows + totalRow, [2600, 1400, 1400, 1400, 1500, 1100]);
-  const qualities = [
-    ['সক্রিয়তা', 'শিক্ষকের নির্দেশমতো পাঠ্যপুস্তকের কাজ/ওয়ার্কশিট সম্পন্ন করা, বাড়ির কাজ সময়মতো সম্পন্ন করা, জোড়ায়/দলগত কাজে কার্যকরভাবে অংশগ্রহণ করা, প্রশ্নোত্তরে অংশ নেওয়া ইত্যাদি।'],
-    ['শৃঙ্খলা', 'বিদ্যালয়ে নিয়মিত উপস্থিত থাকা, বিদ্যালয়ের সকল নিয়ম-শৃঙ্খলা মেনে চলা, পরিষ্কার-পরিচ্ছন্ন থাকা ইত্যাদি।'],
-    ['আচরণ', 'শিক্ষক/বড়োদের সম্মান করা, ছোটদের স্নেহ করা, অন্যের প্রতি সহানুভূতিশীল হওয়া, সহযোগিতা করা, ভুল হলে স্বীকার করা, অন্যকে কষ্ট না দেওয়া, মিলেমিশে থাকা ইত্যাদি।'],
-  ];
-  const qHead = '<w:tr>' + docxCell('ব্যক্তিগত ও সামাজিক গুণাবলী', { bold: true, shade, align: 'center', gridSpan: 5 }) + '</w:tr>'
-    + '<w:tr>' + docxCell('গুণাবলী', { bold: true, shade, align: 'center' }) + docxCell('বর্ণনা', { bold: true, shade, align: 'center' }) + TERM_LABELS.map((t) => docxCell(t, { bold: true, shade, align: 'center' })).join('') + '</w:tr>';
-  const qRows = qualities.map(([g, d]) => '<w:tr>' + docxCell(g, { bold: true }) + docxCell(d, {}) + [0, 1, 2].map(() => docxCell(dot, { align: 'center' })).join('') + '</w:tr>').join('');
-  const qualTable = docxTable(qHead + qRows, [1600, 4700, 1100, 1100, 1100]);
   const attHead = '<w:tr>' + docxCell('উপস্থিতি', { bold: true, shade, align: 'center' }) + TERM_LABELS.map((t) => docxCell(t, { bold: true, shade, align: 'center' })).join('') + '</w:tr>';
   const attRows = ['মোট কার্যদিবস', 'শিক্ষার্থীর উপস্থিতি'].map((r) => '<w:tr>' + docxCell(r, { bold: true }) + [0, 1, 2].map(() => docxCell(dot, { align: 'center' })).join('') + '</w:tr>').join('');
   const attTable = docxTable(attHead + attRows, [2600, 2000, 2000, 2000]);
@@ -915,8 +906,6 @@ function resultCardXml(st) {
     + docxPara('গ্রাম: ' + dot + '  পোস্ট: ' + dot + '  উপজেলা: ' + (state.school.upazila.trim() || dot) + '  জেলা: ' + (state.school.district.trim() || dot), { size: 22, spaceAfter: 60 })
     + docxPara('মোবাইল নম্বর: ' + dot, { size: 22, spaceAfter: 140 })
     + marksTable
-    + docxPara('ব্যক্তিগত ও সামাজিক গুণাবলী', { bold: true, size: 24, spaceAfter: 60 })
-    + qualTable
     + docxPara('উপস্থিতি', { bold: true, size: 24, spaceAfter: 60 })
     + attTable
     + docxPara('গ্রেড নির্দেশিকা', { bold: true, size: 24, spaceAfter: 60 })
