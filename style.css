@@ -234,7 +234,7 @@ table.result-table tbody th{background:var(--green-50);color:var(--green-900);te
 #printSheet{display:none}
 @media print{
   body{background:#fff}
-  .no-print,.topbar,.footer,.toast,dialog{display:none !important}
+  .no-print,.theme-cover,.topbar,.footer,.toast,dialog{display:none !important}
   main{max-width:none;padding:0}
   .page{display:none !important}
   #printSheet{display:block;color:#000;font-family:"Kalpurush","Hind Siliguri","Noto Sans Bengali",sans-serif}
