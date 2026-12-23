@@ -423,9 +423,8 @@ function printPlaceLine() {
   return '';
 }
 function printSubHTML() {
-  const type = state.school.type.trim() || 'সরকারি প্রাথমিক বিদ্যালয়';
-  const place = printPlaceLine();
-  return esc(type) + (place ? '<br>' + esc(place) : '');
+  /* নামের পর শুধু অবস্থান লাইন থাকবে (মনিরামপুর, যশোর।) — ধরন আলাদা করে আর লিখব না */
+  return esc(printPlaceLine());
 }
 function renderChrome() {
   $('brandSchool').textContent = schoolName();
