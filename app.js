@@ -790,28 +790,36 @@ function applyTemplate(key) {
 }
 
 /* ---------- print ---------- */
-function printRoutineSheet() {
-  const shift = shiftById(state.view.shift);
-  const cls = CLASS_DEFS.find((c) => c.key === state.view.cls);
+function routinePrintTableHTML(shiftId, clsKey) {
+  const shift = shiftById(shiftId);
   const cols = columnsFor(shift);
   const head = cols.map((c) => `<th>${esc(c.label)}<br><small>${fmtTime(c.start)}–${fmtTime(c.end)}</small></th>`).join('');
   const body = DAYS.map((day, di) => {
     const cells = cols.map((c) => {
       if (c.type !== 'period') return `<td>${esc(c.label)}</td>`;
-      const cell = getCell(shift.id, state.view.cls, di, c.idx);
+      const cell = getCell(shiftId, clsKey, di, c.idx);
       return `<td>${cell.s ? `<span class="subj">${esc(cell.s)}</span>` : ''}${cell.t ? `<span class="teach">${esc(cell.t)}</span>` : ''}</td>`;
     }).join('');
     return `<tr><th scope="row">${esc(day)}</th>${cells}</tr>`;
   }).join('');
-  $('printSheet').innerHTML = `
-    <div class="p-head">
-      <div class="p-school">${esc(schoolName())}</div>
-      <div class="p-sub">${printSubHTML()}</div>
-    </div>
-    <div class="p-title">সাপ্তাহিক ক্লাস রুটিন</div>
-    <p class="p-meta">${esc(shift.label)} · ${esc(cls ? cls.label : '')} · শিক্ষাবর্ষ ${esc(state.school.year || '')}${state.settings.shiftMode === 'double' ? ' · সূত্র: NAPE সাপ্তাহিক ক্লাস রুটিন ২০২৭' : ''}</p>
-    <table><thead><tr><th>বার \\ পিরিয়ড</th>${head}</tr></thead><tbody>${body}</tbody></table>
-    <div class="p-foot"><span>শ্রেণি শিক্ষক: ……………………</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
+  return `<table><thead><tr><th>বার \\ পিরিয়ড</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+function routinePrintPageHTML(shiftId, clsKey) {
+  const shift = shiftById(shiftId);
+  const cls = CLASS_DEFS.find((c) => c.key === clsKey);
+  return `<div class="p-head"><div class="p-school">${esc(schoolName())}</div><div class="p-sub">${printSubHTML()}</div></div><div class="p-title">সাপ্তাহিক ক্লাস রুটিন</div><p class="p-meta">${esc(shift.label)} · ${esc(cls ? cls.label : '')} · শিক্ষাবর্ষ ${esc(state.school.year || '')}${state.settings.shiftMode === 'double' ? ' · সূত্র: NAPE সাপ্তাহিক ক্লাস রুটিন ২০২৭' : ''}</p>${routinePrintTableHTML(shiftId, clsKey)}<div class="p-foot"><span>শ্রেণি শিক্ষক: ……………………</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
+}
+function printRoutineSheet() {
+  resolveView(); ensureRoutines();
+  $('printSheet').innerHTML = routinePrintPageHTML(state.view.shift, state.view.cls);
+  window.print();
+}
+function printAllRoutines() {
+  resolveView(); ensureRoutines();
+  const pages = [];
+  for (const sh of shifts()) for (const c of classesForShift(sh.id)) pages.push(`<div style="page-break-after:always">${routinePrintPageHTML(sh.id, c.key)}</div>`);
+  if (!pages.length) { toast('প্রিন্ট করার মতো কোনো রুটিন নেই'); return; }
+  $('printSheet').innerHTML = pages.join('');
   window.print();
 }
 function printLetterSheet() {
@@ -879,6 +887,8 @@ function bindEvents() {
     if (n) { renderRoutine(); renderTeacherList(); renderTeacherRoutine(); toast('রুটিনে শিক্ষকের নাম বসানো হয়েছে'); }
   });
   $('printRoutineBtn').addEventListener('click', printRoutineSheet);
+  const printAllRoutinesEl = $('printAllRoutinesBtn');
+  if (printAllRoutinesEl) printAllRoutinesEl.addEventListener('click', printAllRoutines);
 
   $('backupBtn').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
