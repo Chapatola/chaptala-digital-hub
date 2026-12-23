@@ -22,6 +22,7 @@
     <button type="button" data-section="routine">ক্লাস রুটিন</button>
     <button type="button" data-section="teachers">শিক্ষক তালিকা</button>
     <button type="button" data-section="results">শিক্ষার্থী ও রেজাল্ট</button>
+    <button type="button" data-section="trees">বৃক্ষরোপণ</button>
     <button type="button" data-section="lessons">পাঠ পরিকল্পনা</button>
     <button type="button" data-section="notices">নোটিশ</button>
     <button type="button" data-section="forms">আবেদনপত্র</button>
@@ -64,6 +65,10 @@
       <button type="button" class="tool-card" data-goto="results">
         <span class="tool-icon">🎓</span><strong>শিক্ষার্থী ও রেজাল্ট</strong>
         <small>নাম বা রোল দিয়ে সার্চ করে প্রান্তিক মূল্যায়নের নম্বর, মোট ও স্থান দেখুন</small>
+      </button>
+      <button type="button" class="tool-card" data-goto="trees">
+        <span class="tool-icon">🌳</span><strong>বৃক্ষরোপণ ২০২৬</strong>
+        <small>‘৫ বছরে ২৫ কোটি’ বৃক্ষরোপণ কর্মসূচির চারা, প্রজাতি ও পরিচর্যার তথ্য</small>
       </button>
       <button type="button" class="tool-card" data-goto="lessons">
         <span class="tool-icon">📘</span><strong>পাঠ পরিকল্পনা</strong>
@@ -244,6 +249,35 @@
     <div id="resultList" class="result-list"></div>
   </section>
 
+  <!-- ============ TREES ============ -->
+  <section id="sec-trees" class="page">
+    <h1 class="page-title">বৃক্ষরোপণ ২০২৬</h1>
+    <p class="page-sub">সরকারের ‘৫ বছরে ২৫ কোটি’ বৃক্ষরোপণ কর্মসূচির আওতায় চাঁপাতলা সরকারি প্রাথমিক বিদ্যালয়ের বৃক্ষরোপণ, প্রজাতিভিত্তিক চারার সংখ্যা ও পরিচর্যার তথ্য।</p>
+    <div class="panel">
+      <dl class="stats" style="border-top:0;padding-top:0;margin-top:0">
+        <div><dt id="treeStatPlanted">০</dt><dd>রোপণকৃত চারা</dd></div>
+        <div><dt id="treeStatAlive">০</dt><dd>জীবিত চারা</dd></div>
+        <div><dt id="treeStatSpecies">০</dt><dd>প্রজাতি</dd></div>
+        <div><dt id="treeStatEntries">০</dt><dd>এন্ট্রি</dd></div>
+      </dl>
+      <p class="hint" id="treeMeta"></p>
+      <div class="toolbar" style="margin-top:14px"><button type="button" id="treePrintBtn" class="btn">🖨 সারাংশ প্রিন্ট করুন</button></div>
+    </div>
+    <div class="two-col">
+      <div>
+        <h2 class="section-title">প্রজাতিভিত্তিক চারা</h2>
+        <div id="treeSpeciesWrap" class="table-wrap"></div>
+      </div>
+      <div>
+        <h2 class="section-title">তথ্য এক নজরে</h2>
+        <div id="treeMetaCard" class="mini-list"></div>
+      </div>
+    </div>
+    <h2 class="section-title">রোপণ ও পরিচর্যার তালিকা</h2>
+    <div id="treeEntries" class="card-grid cols-2"></div>
+    <p class="hint">পরিচর্যাকারীদের ফোন নম্বর গোপনীয়তার কারণে এখানে প্রকাশ করা হয়নি — শুধু নাম দেওয়া হয়েছে।</p>
+  </section>
+
   <!-- ============ FORMS ============ -->
   <section id="sec-forms" class="page">
     <h1 class="page-title">আবেদনপত্র তৈরি</h1>
@@ -315,6 +349,7 @@
 <div id="printSheet"></div>
 
 <script src="students-data.js"></script>
+<script src="trees-data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

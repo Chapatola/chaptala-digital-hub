@@ -33,6 +33,7 @@ const ALL_SUBJECTS = [...new Set([
 /* শিক্ষার্থী ও রেজাল্ট ডেটা (students-data.js থেকে; না থাকলে খালি তালিকা) */
 const ALL_STUDENTS = (typeof RESULT_DATA !== 'undefined' && Array.isArray(RESULT_DATA.students)) ? RESULT_DATA.students : [];
 const RESULT_SUBJECTS_LIST = (typeof RESULT_DATA !== 'undefined' && Array.isArray(RESULT_DATA.subjects)) ? RESULT_DATA.subjects : [];
+const TREE_INFO = (typeof TREE_DATA !== 'undefined') ? TREE_DATA : null;
 
 /* ---------- নমুনা কনটেন্ট: নোটিশ ও পাঠ পরিকল্পনা ---------- */
 const NOTICES = [
@@ -660,6 +661,46 @@ function printResult(st) {
   window.print();
 }
 
+/* ---------- tree plantation ---------- */
+function renderTrees() {
+  const sec = $('treeEntries');
+  if (!sec) return;
+  if (!TREE_INFO || !Array.isArray(TREE_INFO.entries) || !TREE_INFO.entries.length) {
+    sec.innerHTML = '<div class="empty-state">বৃক্ষরোপণের তথ্য এখনো যোগ করা হয়নি।</div>';
+    return;
+  }
+  const t = TREE_INFO.totals || {}, m = TREE_INFO.meta || {};
+  if ($('treeStatPlanted')) $('treeStatPlanted').textContent = bn(t.planted ?? 0);
+  if ($('treeStatAlive')) $('treeStatAlive').textContent = bn(t.alive ?? 0);
+  if ($('treeStatSpecies')) $('treeStatSpecies').textContent = bn(t.species ?? 0);
+  if ($('treeStatEntries')) $('treeStatEntries').textContent = bn(t.entries ?? 0);
+  const metaBits = [m.institution, m.district && 'জেলা: ' + m.district, m.upazila && 'উপজেলা: ' + m.upazila, m.union && 'ইউনিয়ন: ' + m.union, m.village && 'গ্রাম: ' + m.village].filter(Boolean);
+  const treeMetaEl = $('treeMeta');
+  if (treeMetaEl) treeMetaEl.textContent = metaBits.join(' · ');
+  const spWrap = $('treeSpeciesWrap');
+  if (spWrap) {
+    const rows = (TREE_INFO.speciesTotals || []).map((s) => `<tr><td>${esc(s.name)}</td><td class="center"><strong>${esc(fmtVal(s.count))}টি</strong></td></tr>`).join('');
+    spWrap.innerHTML = `<table class="data-table"><thead><tr><th>প্রজাতি</th><th class="center">চারার সংখ্যা</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  const mc = $('treeMetaCard');
+  if (mc) {
+    const items = [['রোপণের তারিখ', m.date ? bn(m.date) : '—'], ['প্রথম পরিচর্যা', m.careDate ? bn(m.careDate) : '—'], ['অবস্থান', m.location || '—'], ['মনিটরিং অফিসার', m.monitor || '—']];
+    mc.innerHTML = items.map(([k, v]) => `<div class="mini-item"><strong>${esc(k)}</strong><span>${esc(v)}</span></div>`).join('');
+  }
+  sec.innerHTML = TREE_INFO.entries.map((e) => {
+    const sp = (e.species || []).map((s) => `${esc(s.name || 'প্রজাতির নাম ছকে নেই')} — ${esc(fmtVal(s.count))}টি`).join(', ') || '—';
+    return `<article class="info-card"><h3>${esc(bn(String(e.serial)))}. ${esc(e.who)}</h3><div class="tags"><span class="tag">রোপণ ${esc(fmtVal(e.planted))}টি</span><span class="tag">জীবিত ${esc(fmtVal(e.alive))}টি</span>${e.status ? `<span class="sample-badge">${esc(e.status)}</span>` : ''}</div><p><strong>প্রজাতি:</strong> ${sp}</p>${e.caretaker ? `<p class="meta">পরিচর্যাকারী: ${esc(e.caretaker)}</p>` : ''}</article>`;
+  }).join('');
+}
+function printTrees() {
+  if (!TREE_INFO) return;
+  const m = TREE_INFO.meta || {}, t = TREE_INFO.totals || {};
+  const spRows = (TREE_INFO.speciesTotals || []).map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(fmtVal(s.count))}</td></tr>`).join('');
+  const eRows = TREE_INFO.entries.map((e) => `<tr><td>${esc(bn(String(e.serial)))}</td><td>${esc(e.who)}</td><td>${(e.species || []).map((s) => `${esc(s.name || '—')} ${esc(fmtVal(s.count))}টি`).join(', ')}</td><td>${esc(fmtVal(e.planted))}</td><td>${esc(fmtVal(e.alive))}</td><td>${esc(e.status || '—')}</td></tr>`).join('');
+  $('printSheet').innerHTML = `<div class="p-head"><div class="p-school">${esc(schoolName())}</div><div class="p-sub">${esc(schoolMeta())}</div></div><div class="p-title">বৃক্ষরোপণ সারাংশ — ২০২৬</div><p class="p-meta">সরকারের ‘৫ বছরে ২৫ কোটি’ বৃক্ষরোপণ কর্মসূচি · ${esc(m.district || '')} জেলা, ${esc(m.upazila || '')} উপজেলা · রোপণ ${esc(fmtVal(t.planted))}টি, জীবিত ${esc(fmtVal(t.alive))}টি</p><table><thead><tr><th>প্রজাতি</th><th>সংখ্যা</th></tr></thead><tbody>${spRows}</tbody></table><table style="margin-top:14px"><thead><tr><th>ক্রমিক</th><th>প্রতিষ্ঠান/পরিচর্যাকারী</th><th>প্রজাতি (সংখ্যা)</th><th>রোপণ</th><th>জীবিত</th><th>অবস্থা</th></tr></thead><tbody>${eRows}</tbody></table><div class="p-foot"><span>মনিটরিং অফিসার: ${esc(m.monitor || '—')}</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
+  window.print();
+}
+
 /* ---------- application letter ---------- */
 let appSubject = 'ছুটির আবেদন';
 function fmtDateInput(v) {
@@ -867,6 +908,8 @@ function bindEvents() {
   });
   document.querySelectorAll('[data-template]').forEach((b) => b.addEventListener('click', () => applyTemplate(b.dataset.template)));
   $('appPrintBtn').addEventListener('click', printLetterSheet);
+  const treePrintEl = $('treePrintBtn');
+  if (treePrintEl) treePrintEl.addEventListener('click', printTrees);
 }
 
 /* ---------- init ---------- */
@@ -900,7 +943,7 @@ function init() {
   bindEvents();
   renderChrome(); renderTabs(); renderRoutine();
   renderTeacherList(); renderTeacherRoutine();
-  renderLessons(); renderNotices(); renderHomePreviews(); renderResults();
+  renderLessons(); renderNotices(); renderHomePreviews(); renderResults(); renderTrees();
   applyTemplate('cl');
   save();
 }
