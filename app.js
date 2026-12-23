@@ -108,6 +108,16 @@ const LESSONS = [
     ],
     evaluation: 'ছড়াটি আবৃত্তি করে শোনাও — এই নির্দেশনায় সবার অংশগ্রহণ দেখব।', homework: 'পরিবারের কাউকে ছড়াটি শোনাবে।' },
 ];
+/* lessons-data.js থেকে আসা অতিরিক্ত পাঠ পরিকল্পনা (১ম–৫ম সব প্রধান বিষয়) */
+if (typeof EXTRA_LESSONS !== 'undefined' && Array.isArray(EXTRA_LESSONS)) LESSONS.push(...EXTRA_LESSONS);
+const LESSON_SUBJECT_ORDER = ['বাংলা', 'ইংরেজি', 'গণিত', 'বিজ্ঞান', 'বাংলাদেশ ও বিশ্বপরিচয়', 'ধর্ম শিক্ষা', 'বাংলাদেশের সংস্কৃতি', 'ভাষা ও ছড়া'];
+LESSONS.sort((a, b) => {
+  const ca = a.cls === 'pre' ? 0 : parseInt(a.cls, 10) || 0;
+  const cb = b.cls === 'pre' ? 0 : parseInt(b.cls, 10) || 0;
+  if (ca !== cb) return ca - cb;
+  const sa = LESSON_SUBJECT_ORDER.indexOf(a.subject), sb = LESSON_SUBJECT_ORDER.indexOf(b.subject);
+  return (sa === -1 ? 99 : sa) - (sb === -1 ? 99 : sb);
+});
 
 /* ---------- state ---------- */
 const LS_KEY = 'primary-digital-hub-v1';
