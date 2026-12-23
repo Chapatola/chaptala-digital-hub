@@ -110,10 +110,11 @@ function defaultState() {
     school: { name: 'চাঁপাতলা সরকারি প্রাথমিক বিদ্যালয়', type: 'সরকারি প্রাথমিক বিদ্যালয়', upazila: '', district: '', headTeacher: '', year: '২০২৭' },
     settings: { shiftMode: 'single', includePre: false, periods: 6, start: '09:00', duration: 45, breakAfter: 3, breakMinutes: 30, aftStart: '13:00', aftPeriods: 5, aftDuration: 40 },
     teachers: [
-      { id: uid(), name: 'আব্দুস সালাম', subject: 'প্রধান শিক্ষক' },
-      { id: uid(), name: 'শারমিন সুলতানা', subject: 'বাংলা' },
-      { id: uid(), name: 'নূরুল ইসলাম', subject: 'গণিত' },
-      { id: uid(), name: 'বিউটি রানী দাস', subject: 'ইংরেজি' },
+      { id: uid(), name: 'এইচ এম আমিনুর রহমান', subject: 'ভারপ্রাপ্ত প্রধান শিক্ষক' },
+      { id: uid(), name: 'মো: শরিফুল ইসলাম', subject: '' },
+      { id: uid(), name: 'শুয়াইব হোসাইন', subject: '' },
+      { id: uid(), name: 'মো: মেহেদী হাসান', subject: '' },
+      { id: uid(), name: 'মো: মেহেদী হাসা', subject: '' },
     ],
     routine: {},
     view: { shift: 'morning', cls: '' },
@@ -134,6 +135,15 @@ function load() {
     if (saved.view) state.view = { ...d.view, ...saved.view };
     /* পুরনো সেভে নাম খালি থাকলে ডিফল্ট বিদ্যালয়ের নামই ব্যবহার হোক */
     if (!state.school.name || !state.school.name.trim()) state.school.name = 'চাঁপাতলা সরকারি প্রাথমিক বিদ্যালয়';
+    /* পুরনো নমুনা শিক্ষক তালিকা সেভ থাকলে চাঁপাতলা সরকারি প্রাথমিক বিদ্যালয়ের শিক্ষক তালিকা বসান */
+    const SAMPLE_TEACHERS = ['আব্দুস সালাম', 'শারমিন সুলতানা', 'নূরুল ইসলাম', 'বিউটি রানী দাস'];
+    if (Array.isArray(state.teachers) && state.teachers.length && state.teachers.every((t) => SAMPLE_TEACHERS.includes(t.name))) {
+      state.teachers = d.teachers;
+      Object.values(state.routine || {}).forEach((sh) => Object.values(sh || {}).forEach((days) => {
+        if (!Array.isArray(days)) return;
+        days.forEach((day) => { if (Array.isArray(day)) day.forEach((cell) => { if (cell && SAMPLE_TEACHERS.includes(cell.t)) cell.t = ''; }); });
+      }));
+    }
   } catch (e) { /* ভাঙা ডেটা হলে ডিফল্ট */ }
 }
 
