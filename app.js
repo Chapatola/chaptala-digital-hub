@@ -696,7 +696,7 @@ function resultTableHTML(st) {
 }
 function resultDetailHTML(st) {
   const table = resultTableHTML(st);
-  const btn = `<div class="toolbar" style="margin:12px 0 0"><button type="button" class="btn" data-print-result="${esc(st.cls)}|${esc(st.roll)}">🖨 রেজাল্ট প্রিন্ট করুন</button></div>`;
+  const btn = `<div class="toolbar" style="margin:12px 0 0"><button type="button" class="btn" data-print-result="${esc(st.cls)}|${esc(st.roll)}">🖨 রেজাল্ট প্রিন্ট করুন</button><button type="button" class="btn primary" data-download-card="${esc(st.cls)}|${esc(st.roll)}">📄 রেজাল্ট কার্ড (.docx)</button></div>`;
   if (!table) return `<p class="hint">এই শিক্ষার্থীর প্রান্তিক মূল্যায়নের নম্বর এখনো রেজিস্টারে বসানো হয়নি।</p>${btn}`;
   return `<div class="table-wrap">${table}</div>${btn}`;
 }
@@ -760,6 +760,201 @@ function printTrees() {
   const eRows = TREE_INFO.entries.map((e) => `<tr><td>${esc(bn(String(e.serial)))}</td><td>${esc(e.who)}</td><td>${(e.species || []).map((s) => `${esc(s.name || '—')} ${esc(fmtVal(s.count))}টি`).join(', ')}</td><td>${esc(fmtVal(e.planted))}</td><td>${esc(fmtVal(e.alive))}</td><td>${esc(e.status || '—')}</td></tr>`).join('');
   $('printSheet').innerHTML = `<div class="p-head"><div class="p-school">${esc(schoolName())}</div><div class="p-sub">${printSubHTML()}</div></div><div class="p-title">বৃক্ষরোপণ সারাংশ — ২০২৬</div><p class="p-meta">সরকারের ‘৫ বছরে ২৫ কোটি’ বৃক্ষরোপণ কর্মসূচি · ${esc(m.district || '')} জেলা, ${esc(m.upazila || '')} উপজেলা · রোপণ ${esc(fmtVal(t.planted))}টি, জীবিত ${esc(fmtVal(t.alive))}টি</p><table><thead><tr><th>প্রজাতি</th><th>সংখ্যা</th></tr></thead><tbody>${spRows}</tbody></table><table style="margin-top:14px"><thead><tr><th>ক্রমিক</th><th>প্রতিষ্ঠান/পরিচর্যাকারী</th><th>প্রজাতি (সংখ্যা)</th><th>রোপণ</th><th>জীবিত</th><th>অবস্থা</th></tr></thead><tbody>${eRows}</tbody></table><div class="p-foot"><span>মনিটরিং অফিসার: ${esc(m.monitor || '—')}</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
   window.print();
+}
+
+/* ---------- result card DOCX generation (client-side, no server) ---------- */
+const CRC32_TABLE = (() => {
+  const t = [];
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files) {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+  const dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+  for (const f of files) {
+    const nameBytes = enc.encode(f.name);
+    const data = f.data;
+    const crc = crc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0, true);
+    local.setUint16(8, 0, true); local.setUint16(10, dosTime, true); local.setUint16(12, dosDate, true);
+    local.setUint32(14, crc, true); local.setUint32(18, data.length, true); local.setUint32(22, data.length, true);
+    local.setUint16(26, nameBytes.length, true); local.setUint16(28, 0, true);
+    parts.push(new Uint8Array(local.buffer), nameBytes, data);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0, true); cen.setUint16(10, 0, true); cen.setUint16(12, dosTime, true); cen.setUint16(14, dosDate, true);
+    cen.setUint32(16, crc, true); cen.setUint32(20, data.length, true); cen.setUint32(24, data.length, true);
+    cen.setUint16(28, nameBytes.length, true); cen.setUint16(30, 0, true); cen.setUint16(32, 0, true);
+    cen.setUint16(34, 0, true); cen.setUint16(36, 0, true); cen.setUint32(38, 0, true); cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), nameBytes);
+    offset += 30 + nameBytes.length + data.length;
+  }
+  let centralSize = 0;
+  for (const c of central) centralSize += c.length;
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+  const all = new Uint8Array(offset + centralSize + 22);
+  let pos = 0;
+  for (const chunk of parts.concat(central, [new Uint8Array(end.buffer)])) { all.set(chunk, pos); pos += chunk.length; }
+  return all;
+}
+function docxPara(text, opts) {
+  const o = opts || {};
+  const jc = o.align ? `<w:jc w:val="${o.align}"/>` : '';
+  const spacing = o.spaceAfter !== undefined ? `<w:spacing w:after="${o.spaceAfter}"/>` : '';
+  const fonts = '<w:rFonts w:ascii="Kalpurush" w:hAnsi="Kalpurush" w:cs="Kalpurush"/>';
+  const b = o.bold ? '<w:b/><w:bCs/>' : '';
+  const sz = o.size ? `<w:sz w:val="${o.size}"/><w:szCs w:val="${o.size}"/>` : '';
+  const u = o.underline ? '<w:u w:val="single"/>' : '';
+  return `<w:p><w:pPr>${jc}${spacing}</w:pPr><w:r><w:rPr>${fonts}${b}${sz}${u}</w:rPr><w:t xml:space="preserve">${esc(text)}</w:t></w:r></w:p>`;
+}
+function docxCell(text, opts) {
+  const o = opts || {};
+  const tcPr = `<w:tcPr>${o.gridSpan ? `<w:gridSpan w:val="${o.gridSpan}"/>` : ''}${o.vMerge ? '<w:vMerge w:val="restart"/>' : ''}${o.shade ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.shade}"/>` : ''}</w:tcPr>`;
+  return `<w:tc>${tcPr}${docxPara(text, o)}</w:tc>`;
+}
+function docxCellHtml(innerXml, opts) {
+  const o = opts || {};
+  const tcPr = `<w:tcPr>${o.gridSpan ? `<w:gridSpan w:val="${o.gridSpan}"/>` : ''}${o.shade ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.shade}"/>` : ''}</w:tcPr>`;
+  return `<w:tc>${tcPr}${innerXml}</w:tc>`;
+}
+function docxTable(rowsXml, colWidths, borders) {
+  const grid = colWidths.map((w) => `<w:gridCol w:w="${w}"/>`).join('');
+  const bdr = borders === false
+    ? '<w:top w:val="nil" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="nil" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="nil" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="nil" w:sz="0" w:space="0" w:color="auto"/><w:insideH w:val="nil" w:sz="0" w:space="0" w:color="auto"/><w:insideV w:val="nil" w:sz="0" w:space="0" w:color="auto"/>'
+    : '<w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:right w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>';
+  return `<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${bdr}</w:tblBorders></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${rowsXml}</w:tbl>`;
+}
+function gradeLetter(pct) {
+  if (pct === null || pct === undefined || isNaN(pct)) return '—';
+  if (pct >= 80) return 'A';
+  if (pct >= 60) return 'B';
+  if (pct >= 40) return 'C';
+  return 'D';
+}
+const CARD_SUBJECT_LABELS = ['বাংলা', 'ইংরেজি', 'গণিত', 'বিজ্ঞান', 'বাংলাদেশ ও বিশ্ব পরিচয়', 'ধর্মশিক্ষা', 'শারীরিক ও মানসিক স্বাস্থ্য শিক্ষা', 'শিল্পকলা'];
+function cardSubjectRows(st) {
+  const row = (label, idx, full) => ({ label: full ? `${label} (${full})` : label, idx, full });
+  if (st.cls === '1' || st.cls === '2') {
+    return [
+      row('বাংলা', 0, '১০০'), row('ইংরেজি', 1, '১০০'), row('গণিত', 2, '১০০'),
+      row('সামাজিক বিজ্ঞান ও বিজ্ঞান (সমন্বিত)', -1, '৫০'), row('ধর্মশিক্ষা', -1, '৫০'),
+      row('শারীরিক ও মানসিক স্বাস্থ্য শিক্ষা', -1, '৫০'), row('শিল্পকলা', -1, '৫০'),
+    ];
+  }
+  const rows = [row('বাংলা', 0, '১০০'), row('ইংরেজি', 1, '১০০'), row('গণিত', 2, '১০০'), row('বিজ্ঞান', 3, null), row('বাংলাদেশ ও বিশ্ব পরিচয়', 4, null), row('ধর্মশিক্ষা', 5, null)];
+  if (st.cls === '4') rows.push(row('বাংলাদেশের সংস্কৃতি', -1, null));
+  rows.push(row('শারীরিক ও মানসিক স্বাস্থ্য শিক্ষা', -1, null), row('শিল্পকলা', -1, null));
+  return rows;
+}
+function resultCardXml(st) {
+  const shade = 'DDE8D0';
+  const dot = '............';
+  const markVal = (block, idx) => {
+    if (idx < 0 || !block || !Array.isArray(block.marks)) return dot;
+    return fmtVal(block.marks[idx]);
+  };
+  const headRow1 = '<w:tr>' + docxCell('বিষয় (পূর্ণমান)', { bold: true, shade, align: 'center', vMerge: true })
+    + TERM_LABELS.map((t) => docxCell(t, { bold: true, shade, align: 'center', gridSpan: 1 })).join('')
+    + docxCell('চূড়ান্ত ফলাফল', { bold: true, shade, align: 'center', gridSpan: 2 }) + '</w:tr>';
+  const contCell = '<w:tc><w:tcPr><w:vMerge/></w:tcPr>' + docxPara('', {}) + '</w:tc>';
+  const headRow2 = '<w:tr>' + contCell
+    + ['মোট নম্বর', 'মোট নম্বর', 'মোট নম্বর'].map((t) => docxCell(t, { bold: true, shade, align: 'center' })).join('')
+    + docxCell('প্রান্তিকের গড় নম্বর', { bold: true, shade, align: 'center' })
+    + docxCell('বিষয় গ্রেড', { bold: true, shade, align: 'center' }) + '</w:tr>';
+  const dataRows = cardSubjectRows(st).map((r) => {
+    const avgVal = (r.idx >= 0 && st.avg && Array.isArray(st.avg.marks)) ? st.avg.marks[r.idx] : null;
+    const grade = (r.full === '১০০' && typeof avgVal === 'number') ? gradeLetter(avgVal) : '—';
+    return '<w:tr>' + docxCell(r.label, {})
+      + [0, 1, 2].map((ti) => docxCell(markVal(st.terms && st.terms[ti], r.idx), { align: 'center' })).join('')
+      + docxCell(markVal(st.avg, r.idx), { align: 'center' })
+      + docxCell(grade, { align: 'center' }) + '</w:tr>';
+  }).join('');
+  const totalLabel = (st.cls === '1' || st.cls === '2') ? 'সর্বমোট নম্বর (৫০০)' : 'সর্বমোট নম্বর';
+  const overallGrade = ((st.cls === '1' || st.cls === '2') && st.avg && typeof st.avg.total === 'number') ? gradeLetter((st.avg.total / 300) * 100) : '—';
+  const totalRow = '<w:tr>' + docxCell(totalLabel, { bold: true })
+    + [0, 1, 2].map((ti) => docxCell(fmtVal(st.terms && st.terms[ti] ? st.terms[ti].total : null), { bold: true, align: 'center' })).join('')
+    + docxCell(fmtVal(st.avg ? st.avg.total : null), { bold: true, align: 'center' })
+    + docxCell(overallGrade, { bold: true, align: 'center' }) + '</w:tr>';
+  const marksTable = docxTable(headRow1 + headRow2 + dataRows + totalRow, [2600, 1400, 1400, 1400, 1500, 1100]);
+  const qualities = [
+    ['সক্রিয়তা', 'শিক্ষকের নির্দেশমতো পাঠ্যপুস্তকের কাজ/ওয়ার্কশিট সম্পন্ন করা, বাড়ির কাজ সময়মতো সম্পন্ন করা, জোড়ায়/দলগত কাজে কার্যকরভাবে অংশগ্রহণ করা, প্রশ্নোত্তরে অংশ নেওয়া ইত্যাদি।'],
+    ['শৃঙ্খলা', 'বিদ্যালয়ে নিয়মিত উপস্থিত থাকা, বিদ্যালয়ের সকল নিয়ম-শৃঙ্খলা মেনে চলা, পরিষ্কার-পরিচ্ছন্ন থাকা ইত্যাদি।'],
+    ['আচরণ', 'শিক্ষক/বড়োদের সম্মান করা, ছোটদের স্নেহ করা, অন্যের প্রতি সহানুভূতিশীল হওয়া, সহযোগিতা করা, ভুল হলে স্বীকার করা, অন্যকে কষ্ট না দেওয়া, মিলেমিশে থাকা ইত্যাদি।'],
+  ];
+  const qHead = '<w:tr>' + docxCell('ব্যক্তিগত ও সামাজিক গুণাবলী', { bold: true, shade, align: 'center', gridSpan: 5 }) + '</w:tr>'
+    + '<w:tr>' + docxCell('গুণাবলী', { bold: true, shade, align: 'center' }) + docxCell('বর্ণনা', { bold: true, shade, align: 'center' }) + TERM_LABELS.map((t) => docxCell(t, { bold: true, shade, align: 'center' })).join('') + '</w:tr>';
+  const qRows = qualities.map(([g, d]) => '<w:tr>' + docxCell(g, { bold: true }) + docxCell(d, {}) + [0, 1, 2].map(() => docxCell(dot, { align: 'center' })).join('') + '</w:tr>').join('');
+  const qualTable = docxTable(qHead + qRows, [1600, 4700, 1100, 1100, 1100]);
+  const attHead = '<w:tr>' + docxCell('উপস্থিতি', { bold: true, shade, align: 'center' }) + TERM_LABELS.map((t) => docxCell(t, { bold: true, shade, align: 'center' })).join('') + '</w:tr>';
+  const attRows = ['মোট কার্যদিবস', 'শিক্ষার্থীর উপস্থিতি'].map((r) => '<w:tr>' + docxCell(r, { bold: true }) + [0, 1, 2].map(() => docxCell(dot, { align: 'center' })).join('') + '</w:tr>').join('');
+  const attTable = docxTable(attHead + attRows, [2600, 2000, 2000, 2000]);
+  const gradeRows = [['৮০%-১০০%', 'A', 'অতি উত্তম'], ['৬০%-৭৯%', 'B', 'উত্তম'], ['৪০%-৫৯%', 'C', 'সন্তোষজনক'], ['০%-৩৯%', 'D', 'সহায়তা প্রয়োজন']]
+    .map(([p, g, r]) => '<w:tr>' + docxCell(p, { align: 'center' }) + docxCell(g, { align: 'center', bold: true }) + docxCell(r, {}) + '</w:tr>').join('');
+  const gradeTable = docxTable('<w:tr>' + docxCell('শতকরা নম্বর', { bold: true, shade, align: 'center' }) + docxCell('গ্রেড', { bold: true, shade, align: 'center' }) + docxCell('শিখন অর্জন', { bold: true, shade, align: 'center' }) + '</w:tr>' + gradeRows, [2200, 1400, 3600]);
+  const sigCell = (label) => docxCellHtml(docxPara('........................', { align: 'center', spaceAfter: 120 }) + docxPara(label, { align: 'center' }), {});
+  const sigTable = docxTable('<w:tr>' + sigCell('শ্রেণি শিক্ষকের স্বাক্ষর') + sigCell('প্রধান শিক্ষকের স্বাক্ষর') + sigCell('অভিভাবকের স্বাক্ষর') + '</w:tr>', [3200, 3200, 3200], false);
+  const rankTxt = (st.rank !== null && st.rank !== undefined) ? fmtVal(st.rank) : '—';
+  return docxPara(schoolName(), { align: 'center', bold: true, size: 36, spaceAfter: 40 })
+    + docxPara(printPlaceLine(), { align: 'center', size: 24, spaceAfter: 120 })
+    + docxPara('শিখন অগ্রগতি প্রতিবেদন', { align: 'center', bold: true, size: 32, spaceAfter: 40 })
+    + docxPara('প্রান্তিক মূল্যায়ন রেজাল্ট কার্ড ২০২৬', { align: 'center', bold: true, size: 26, spaceAfter: 160 })
+    + docxPara('শিক্ষার্থীর নাম: ' + st.name, { bold: true, size: 24, spaceAfter: 60 })
+    + docxPara('শ্রেণি: ' + st.clsLabel + '        রোল: ' + bn(String(st.roll)) + '        স্থান: ' + rankTxt, { size: 24, spaceAfter: 60 })
+    + docxPara('গ্রাম: ' + dot + '  পোস্ট: ' + dot + '  উপজেলা: ' + (state.school.upazila.trim() || dot) + '  জেলা: ' + (state.school.district.trim() || dot), { size: 22, spaceAfter: 60 })
+    + docxPara('মোবাইল নম্বর: ' + dot, { size: 22, spaceAfter: 140 })
+    + marksTable
+    + docxPara('ব্যক্তিগত ও সামাজিক গুণাবলী', { bold: true, size: 24, spaceAfter: 60 })
+    + qualTable
+    + docxPara('উপস্থিতি', { bold: true, size: 24, spaceAfter: 60 })
+    + attTable
+    + docxPara('গ্রেড নির্দেশিকা', { bold: true, size: 24, spaceAfter: 60 })
+    + gradeTable
+    + docxPara('শ্রেণি শিক্ষকের সার্বিক মতামত: ' + dot + dot, { size: 22, spaceAfter: 80 })
+    + docxPara('শ্রেণি শিক্ষকের নাম: ' + dot + '        মোবাইল নম্বর: ' + dot, { size: 22, spaceAfter: 160 })
+    + sigTable;
+}
+function buildResultCardsDocxBytes(students) {
+  const enc = new TextEncoder();
+  const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>';
+  const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+  const docRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  const borders = '<w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:right w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>';
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:rPr><w:rFonts w:ascii="Kalpurush" w:hAnsi="Kalpurush" w:cs="Kalpurush"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style><w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:tblPr><w:tblBorders>${borders}</w:tblBorders></w:tblPr></w:style></w:styles>`;
+  const pageBreak = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+  const body = students.map((st) => resultCardXml(st)).join(pageBreak);
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="900" w:right="900" w:bottom="900" w:left="900" w:header="450" w:footer="450" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  return zipStore([
+    { name: '[Content_Types].xml', data: enc.encode(contentTypes) },
+    { name: '_rels/.rels', data: enc.encode(rels) },
+    { name: 'word/_rels/document.xml.rels', data: enc.encode(docRels) },
+    { name: 'word/styles.xml', data: enc.encode(styles) },
+    { name: 'word/document.xml', data: enc.encode(documentXml) },
+  ]);
+}
+function downloadResultCards(students, filename) {
+  if (!students.length) { toast('ডাউনলোড করার মতো শিক্ষার্থী নেই'); return; }
+  const bytes = buildResultCardsDocxBytes(students);
+  const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  toast('রেজাল্ট কার্ড (.docx) তৈরি হয়েছে: ' + filename);
 }
 
 /* ---------- application letter ---------- */
@@ -945,6 +1140,13 @@ function bindEvents() {
   ['resultClassFilter', 'resultSort'].forEach((id) => { const el = $(id); if (el) el.addEventListener('change', renderResults); });
   const resultListEl = $('resultList');
   if (resultListEl) resultListEl.addEventListener('click', (e) => {
+    const db = e.target.closest('[data-download-card]');
+    if (db) {
+      const dparts = String(db.dataset.downloadCard).split('|');
+      const dst = ALL_STUDENTS.find((s) => s.cls === dparts[0] && s.roll === dparts[1]);
+      if (dst) downloadResultCards([dst], 'result-card-class' + dst.cls + '-roll' + String(dst.roll).padStart(2, '0') + '.docx');
+      return;
+    }
     const pb = e.target.closest('[data-print-result]');
     if (pb) {
       const parts = String(pb.dataset.printResult).split('|');
@@ -986,6 +1188,12 @@ function bindEvents() {
   });
   document.querySelectorAll('[data-template]').forEach((b) => b.addEventListener('click', () => applyTemplate(b.dataset.template)));
   $('appPrintBtn').addEventListener('click', printLetterSheet);
+  const dlAllEl = $('downloadAllCardsBtn');
+  if (dlAllEl) dlAllEl.addEventListener('click', () => {
+    const list = filterStudents();
+    const cf = ($('resultClassFilter') || {}).value || 'all';
+    downloadResultCards(list, cf === 'all' ? 'result-cards-all.docx' : 'result-cards-class' + cf + '.docx');
+  });
   const treePrintEl = $('treePrintBtn');
   if (treePrintEl) treePrintEl.addEventListener('click', printTrees);
 }
