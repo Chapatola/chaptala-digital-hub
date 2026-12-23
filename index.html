@@ -21,6 +21,7 @@
     <button type="button" data-section="home" class="active">হোম</button>
     <button type="button" data-section="routine">ক্লাস রুটিন</button>
     <button type="button" data-section="teachers">শিক্ষক তালিকা</button>
+    <button type="button" data-section="results">শিক্ষার্থী ও রেজাল্ট</button>
     <button type="button" data-section="lessons">পাঠ পরিকল্পনা</button>
     <button type="button" data-section="notices">নোটিশ</button>
     <button type="button" data-section="forms">আবেদনপত্র</button>
@@ -44,6 +45,7 @@
       <dl class="stats">
         <div><dt id="statTeachers">০</dt><dd>শিক্ষক তালিকায়</dd></div>
         <div><dt id="statClasses">৫</dt><dd>শ্রেণি</dd></div>
+        <div><dt id="statStudents">০</dt><dd>শিক্ষার্থী</dd></div>
         <div><dt id="statNotices">০</dt><dd>নোটিশ / পরিপত্র</dd></div>
         <div><dt id="statLessons">০</dt><dd>পাঠ পরিকল্পনা</dd></div>
       </dl>
@@ -58,6 +60,10 @@
       <button type="button" class="tool-card" data-goto="teachers">
         <span class="tool-icon">👩‍🏫</span><strong>শিক্ষক তালিকা ও রুটিন</strong>
         <small>শিক্ষক যোগ করুন, বিষয় অনুযায়ী অ্যাসাইন করুন, শিক্ষকভিত্তিক রুটিন দেখুন</small>
+      </button>
+      <button type="button" class="tool-card" data-goto="results">
+        <span class="tool-icon">🎓</span><strong>শিক্ষার্থী ও রেজাল্ট</strong>
+        <small>নাম বা রোল দিয়ে সার্চ করে প্রান্তিক মূল্যায়নের নম্বর, মোট ও স্থান দেখুন</small>
       </button>
       <button type="button" class="tool-card" data-goto="lessons">
         <span class="tool-icon">📘</span><strong>পাঠ পরিকল্পনা</strong>
@@ -221,6 +227,23 @@
     <div id="noticeGrid" class="card-grid cols-2"></div>
   </section>
 
+  <!-- ============ RESULTS ============ -->
+  <section id="sec-results" class="page">
+    <h1 class="page-title">শিক্ষার্থী ও রেজাল্ট</h1>
+    <p class="page-sub">নাম বা রোল নম্বর লিখে সার্চ করুন — শিক্ষার্থীর প্রান্তিক মূল্যায়নের বিষয়ভিত্তিক নম্বর, মোট, প্রান্তিক গড় ও স্থান দেখা যাবে। সূত্র: প্রান্তিক মূল্যায়ন রেজিস্টার ২০২৬।</p>
+    <div class="panel filters">
+      <label>নাম / রোল দিয়ে সার্চ <input id="resultSearch" type="search" placeholder="যেমন: নামের অংশ বা রোল নম্বর…"></label>
+      <label>শ্রেণি <select id="resultClassFilter"></select></label>
+      <label>সাজানো <select id="resultSort">
+        <option value="roll">রোল অনুযায়ী</option>
+        <option value="rank">স্থান (মেধা) অনুযায়ী</option>
+        <option value="name">নাম অনুযায়ী</option>
+      </select></label>
+    </div>
+    <p class="count-line">প্রদর্শিত শিক্ষার্থী: <strong id="resultCount">০</strong></p>
+    <div id="resultList" class="result-list"></div>
+  </section>
+
   <!-- ============ FORMS ============ -->
   <section id="sec-forms" class="page">
     <h1 class="page-title">আবেদনপত্র তৈরি</h1>
@@ -291,6 +314,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
+<script src="students-data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

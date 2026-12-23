@@ -203,6 +203,20 @@ dialog h3{margin:0 0 14px;color:var(--green-900)}
   .letter{padding:22px 18px}
 }
 
+/* ---------- students & results ---------- */
+.result-list{display:flex;flex-direction:column;gap:11px}
+.student-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.student-head{width:100%;text-align:left;background:#fff;border:0;padding:13px 16px;cursor:pointer;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:15px}
+.student-head:hover{background:var(--green-50)}
+.student-head strong{font-size:16.5px;color:var(--green-900)}
+.student-head .spacer{flex:1}
+.student-detail{border-top:1px solid var(--line);padding:4px 14px 16px}
+.student-detail .table-wrap{box-shadow:none;margin-top:10px}
+table.result-table{border-collapse:collapse;width:100%;min-width:560px}
+table.result-table th,table.result-table td{border:1px solid var(--line);padding:7px 10px;text-align:center}
+table.result-table thead th{background:var(--green-800);color:#fff;font-size:13.5px}
+table.result-table tbody th{background:var(--green-50);color:var(--green-900);text-align:left}
+
 /* ---------- print ---------- */
 #printSheet{display:none}
 @media print{

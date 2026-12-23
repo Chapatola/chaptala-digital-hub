@@ -30,6 +30,9 @@ const ALL_SUBJECTS = [...new Set([
   'ধর্ম শিক্ষা', 'বিজ্ঞান', 'সমন্বিত (সা.বি. ও প্রা.বি.)', 'বাংলাদেশের সংস্কৃতি',
   'শারীরিক ও মানসিক স্বাস্থ্য শিক্ষা', 'খেলাধুলা', 'কাবিং', 'খেলাধুলা/সহশিক্ষাক্রমিক কার্যক্রম/কাবিং/এসআরএম',
 ])];
+/* শিক্ষার্থী ও রেজাল্ট ডেটা (students-data.js থেকে; না থাকলে খালি তালিকা) */
+const ALL_STUDENTS = (typeof RESULT_DATA !== 'undefined' && Array.isArray(RESULT_DATA.students)) ? RESULT_DATA.students : [];
+const RESULT_SUBJECTS_LIST = (typeof RESULT_DATA !== 'undefined' && Array.isArray(RESULT_DATA.subjects)) ? RESULT_DATA.subjects : [];
 
 /* ---------- নমুনা কনটেন্ট: নোটিশ ও পাঠ পরিকল্পনা ---------- */
 const NOTICES = [
@@ -435,6 +438,7 @@ function renderStats() {
   $('statClasses').textContent = bn(classes().length);
   $('statNotices').textContent = bn(NOTICES.length);
   $('statLessons').textContent = bn(LESSONS.length);
+  if ($('statStudents')) $('statStudents').textContent = bn(ALL_STUDENTS.length);
 }
 
 /* ---------- cell editor ---------- */
@@ -576,6 +580,84 @@ function renderHomePreviews() {
     `<div class="mini-item"><strong>${esc(n.title)}</strong><span>${esc(n.cat)} · ${esc(n.date)}</span></div>`).join('');
   $('homeLessons').innerHTML = LESSONS.slice(0, 3).map((l) =>
     `<div class="mini-item"><strong>${esc(l.title)}</strong><span>${esc(l.clsLabel)} · ${esc(l.subject)}</span></div>`).join('');
+}
+
+/* ---------- students & results ---------- */
+const TERM_LABELS = ['১ম প্রান্তিক পরীক্ষা', '২য় প্রান্তিক পরীক্ষা', '৩য় প্রান্তিক পরীক্ষা'];
+let selectedStudentId = '';
+function normalizeSearch(s) {
+  return String(s || '').replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d))).toLowerCase();
+}
+function fmtVal(v) { return (v === null || v === undefined || v === '') ? '—' : bn(String(v)); }
+function filterStudents() {
+  const searchEl = $('resultSearch'), classEl = $('resultClassFilter'), sortEl = $('resultSort');
+  const q = normalizeSearch(searchEl ? searchEl.value : '').trim();
+  const cf = classEl ? classEl.value : 'all';
+  const sort = sortEl ? sortEl.value : 'roll';
+  const rollQuery = /^\d+$/.test(q) ? q : '';
+  const list = ALL_STUDENTS.filter((st) => {
+    if (cf !== 'all' && st.cls !== cf) return false;
+    if (!q) return true;
+    if (rollQuery) return normalizeSearch(st.roll) === rollQuery;
+    return normalizeSearch(st.name).includes(q);
+  });
+  const rollNum = (st) => parseInt(normalizeSearch(st.roll), 10) || 0;
+  if (sort === 'rank') {
+    list.sort((a, b) => {
+      const ra = (a.rank === null || a.rank === undefined) ? Infinity : Number(a.rank);
+      const rb = (b.rank === null || b.rank === undefined) ? Infinity : Number(b.rank);
+      return ra - rb || (parseInt(a.cls, 10) - parseInt(b.cls, 10)) || (rollNum(a) - rollNum(b));
+    });
+  } else if (sort === 'name') {
+    list.sort((a, b) => String(a.name).localeCompare(String(b.name), 'bn') || (parseInt(a.cls, 10) - parseInt(b.cls, 10)) || (rollNum(a) - rollNum(b)));
+  } else {
+    list.sort((a, b) => (parseInt(a.cls, 10) - parseInt(b.cls, 10)) || (rollNum(a) - rollNum(b)));
+  }
+  return list;
+}
+function resultBlocks(st) {
+  const terms = Array.isArray(st.terms) ? st.terms : [];
+  const blocks = TERM_LABELS.map((label, i) => ({ label, data: terms[i] || { marks: [], total: null, gpa: null } }));
+  blocks.push({ label: 'প্রান্তিক গড়', data: st.avg || { marks: [], total: null, gpa: null } });
+  return blocks;
+}
+function resultTableHTML(st) {
+  const blocks = resultBlocks(st);
+  const subjIdx = RESULT_SUBJECTS_LIST.map((_, i) => i).filter((i) => blocks.some((b) => b.data && Array.isArray(b.data.marks) && b.data.marks[i] !== null && b.data.marks[i] !== undefined && b.data.marks[i] !== ''));
+  if (!subjIdx.length) return '';
+  const head = blocks.map((b) => `<th>${esc(b.label)}</th>`).join('');
+  const rows = subjIdx.map((i) => `<tr><th scope="row">${esc(RESULT_SUBJECTS_LIST[i])}</th>${blocks.map((b) => `<td>${fmtVal(b.data && b.data.marks ? b.data.marks[i] : null)}</td>`).join('')}</tr>`).join('');
+  const totalRow = `<tr><th scope="row">মোট</th>${blocks.map((b) => `<td><strong>${fmtVal(b.data ? b.data.total : null)}</strong></td>`).join('')}</tr>`;
+  const hasGpa = blocks.some((b) => b.data && b.data.gpa !== null && b.data.gpa !== undefined && b.data.gpa !== '');
+  const gpaRow = hasGpa ? `<tr><th scope="row">জিপিএ ও গ্রেড</th>${blocks.map((b) => `<td>${fmtVal(b.data ? b.data.gpa : null)}</td>`).join('')}</tr>` : '';
+  return `<table class="result-table"><thead><tr><th>বিষয়</th>${head}</tr></thead><tbody>${rows}${totalRow}${gpaRow}</tbody></table>`;
+}
+function resultDetailHTML(st) {
+  const table = resultTableHTML(st);
+  const btn = `<div class="toolbar" style="margin:12px 0 0"><button type="button" class="btn" data-print-result="${esc(st.cls)}|${esc(st.roll)}">🖨 রেজাল্ট প্রিন্ট করুন</button></div>`;
+  if (!table) return `<p class="hint">এই শিক্ষার্থীর প্রান্তিক মূল্যায়নের নম্বর এখনো রেজিস্টারে বসানো হয়নি।</p>${btn}`;
+  return `<div class="table-wrap">${table}</div>${btn}`;
+}
+function renderResults() {
+  const wrap = $('resultList');
+  if (!wrap) return;
+  const list = filterStudents();
+  const countEl = $('resultCount');
+  if (countEl) countEl.textContent = bn(list.length) + ' জন';
+  if (!ALL_STUDENTS.length) { wrap.innerHTML = '<div class="empty-state">শিক্ষার্থীর ডেটা এখনো যোগ করা হয়নি।</div>'; return; }
+  if (!list.length) { wrap.innerHTML = '<div class="empty-state">সার্চের সঙ্গে মিলে যাওয়া শিক্ষার্থী পাওয়া যায়নি। নাম বা রোল বদলে চেষ্টা করুন।</div>'; return; }
+  wrap.innerHTML = list.map((st) => {
+    const id = st.cls + '-' + st.roll;
+    const selected = selectedStudentId === id;
+    const rankTag = (st.rank !== null && st.rank !== undefined) ? `<span class="tag">স্থান ${esc(fmtVal(st.rank))}</span>` : '';
+    const avgTag = (st.avg && st.avg.total !== null && st.avg.total !== undefined) ? `<span class="tag">গড় মোট ${esc(fmtVal(st.avg.total))}</span>` : '';
+    return `<article class="student-card"><button type="button" class="student-head" data-student="${esc(id)}" aria-expanded="${selected}"><strong>${esc(st.name)}</strong><span class="tag">${esc(st.clsLabel)}</span><span class="tag">রোল ${esc(bn(String(st.roll)))}</span>${rankTag}${avgTag}<span class="spacer"></span><span aria-hidden="true">${selected ? '▴' : '▾'}</span></button>${selected ? `<div class="student-detail">${resultDetailHTML(st)}</div>` : ''}</article>`;
+  }).join('');
+}
+function printResult(st) {
+  const hasRank = st.rank !== null && st.rank !== undefined;
+  $('printSheet').innerHTML = `<div class="p-head"><div class="p-school">${esc(schoolName())}</div><div class="p-sub">${esc(schoolMeta())}</div></div><div class="p-title">শিক্ষার্থীর রেজাল্ট — প্রান্তিক মূল্যায়ন ২০২৬</div><p class="p-meta">${esc(st.name)} · ${esc(st.clsLabel)} · রোল ${esc(bn(String(st.roll)))}${hasRank ? ' · স্থান ' + esc(fmtVal(st.rank)) : ''}</p>${resultTableHTML(st) || '<p class="p-meta">এই শিক্ষার্থীর নম্বর এখনো রেজিস্টারে বসানো হয়নি।</p>'}<div class="p-foot"><span>শ্রেণি শিক্ষক: ……………………</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
+  window.print();
 }
 
 /* ---------- application letter ---------- */
@@ -746,6 +828,25 @@ function bindEvents() {
   });
   $('teacherRoutineSelect').addEventListener('change', renderTeacherRoutine);
 
+  const resultSearchEl = $('resultSearch');
+  if (resultSearchEl) resultSearchEl.addEventListener('input', renderResults);
+  ['resultClassFilter', 'resultSort'].forEach((id) => { const el = $(id); if (el) el.addEventListener('change', renderResults); });
+  const resultListEl = $('resultList');
+  if (resultListEl) resultListEl.addEventListener('click', (e) => {
+    const pb = e.target.closest('[data-print-result]');
+    if (pb) {
+      const parts = String(pb.dataset.printResult).split('|');
+      const st = ALL_STUDENTS.find((s) => s.cls === parts[0] && s.roll === parts[1]);
+      if (st) printResult(st);
+      return;
+    }
+    const hb = e.target.closest('[data-student]');
+    if (hb) {
+      selectedStudentId = selectedStudentId === hb.dataset.student ? '' : hb.dataset.student;
+      renderResults();
+    }
+  });
+
   $('cellSaveBtn').addEventListener('click', saveCellEditor);
   $('cellCancelBtn').addEventListener('click', closeCellEditor);
   $('cellClearBtn').addEventListener('click', () => {
@@ -794,10 +895,12 @@ function init() {
   fillFilter('lessonClassFilter', [...new Set(LESSONS.map((l) => l.clsLabel))], 'সব শ্রেণি');
   fillFilter('lessonSubjectFilter', [...new Set(LESSONS.map((l) => l.subject))], 'সব বিষয়');
   fillFilter('noticeCatFilter', [...new Set(NOTICES.map((n) => n.cat))], 'সব বিভাগ');
+  const rcEl = $('resultClassFilter');
+  if (rcEl) rcEl.innerHTML = '<option value="all">সব শ্রেণি</option>' + CLASS_DEFS.filter((c) => ALL_STUDENTS.some((s) => s.cls === c.key)).map((c) => `<option value="${c.key}">${esc(c.label)}</option>`).join('');
   bindEvents();
   renderChrome(); renderTabs(); renderRoutine();
   renderTeacherList(); renderTeacherRoutine();
-  renderLessons(); renderNotices(); renderHomePreviews();
+  renderLessons(); renderNotices(); renderHomePreviews(); renderResults();
   applyTemplate('cl');
   save();
 }
