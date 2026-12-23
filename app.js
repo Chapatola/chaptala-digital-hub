@@ -114,7 +114,7 @@ function defaultState() {
       { id: uid(), name: 'মো: শরিফুল ইসলাম', subject: '' },
       { id: uid(), name: 'শুয়াইব হোসাইন', subject: '' },
       { id: uid(), name: 'মো: মেহেদী হাসান', subject: '' },
-      { id: uid(), name: 'মো: মেহেদী হাসা', subject: '' },
+      { id: uid(), name: 'মো: মেহেদী হাসান', subject: '' },
     ],
     routine: {},
     view: { shift: 'morning', cls: '' },
@@ -144,6 +144,14 @@ function load() {
         days.forEach((day) => { if (Array.isArray(day)) day.forEach((cell) => { if (cell && SAMPLE_TEACHERS.includes(cell.t)) cell.t = ''; }); });
       }));
     }
+    /* নাম সংশোধন: মো: মেহেদী হাসা -> মো: মেহেদী হাসান (আগের সেভের তালিকা ও রুটিনের ঘরেও) */
+    if (Array.isArray(state.teachers)) {
+      state.teachers = state.teachers.map((t) => (t && t.name === 'মো: মেহেদী হাসা' ? { ...t, name: 'মো: মেহেদী হাসান' } : t));
+    }
+    Object.values(state.routine || {}).forEach((sh) => Object.values(sh || {}).forEach((days) => {
+      if (!Array.isArray(days)) return;
+      days.forEach((day) => { if (Array.isArray(day)) day.forEach((cell) => { if (cell && cell.t === 'মো: মেহেদী হাসা') cell.t = 'মো: মেহেদী হাসান'; }); });
+    }));
   } catch (e) { /* ভাঙা ডেটা হলে ডিফল্ট */ }
 }
 
