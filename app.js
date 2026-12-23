@@ -123,7 +123,7 @@ LESSONS.sort((a, b) => {
 const LS_KEY = 'primary-digital-hub-v1';
 function defaultState() {
   return {
-    school: { name: 'চাঁপাতলা সরকারি প্রাথমিক বিদ্যালয়', type: 'সরকারি প্রাথমিক বিদ্যালয়', upazila: '', district: '', headTeacher: '', year: '২০২৭' },
+    school: { name: 'চাঁপাতলা সরকারি প্রাথমিক বিদ্যালয়', type: 'সরকারি প্রাথমিক বিদ্যালয়', upazila: 'মনিরামপুর', district: 'যশোর', headTeacher: '', year: '২০২৭' },
     settings: { shiftMode: 'double', includePre: false, periods: 6, start: '09:00', duration: 45, breakAfter: 3, breakMinutes: 30, aftStart: '13:00', aftPeriods: 5, aftDuration: 40 },
     teachers: [
       { id: uid(), name: 'এ এইচ এম আমিনুর রহমান', subject: '', designation: 'ভারপ্রাপ্ত প্রধান শিক্ষক' },
@@ -193,6 +193,9 @@ function load() {
       if (!Array.isArray(days)) return;
       days.forEach((day) => { if (Array.isArray(day)) day.forEach((cell) => { if (cell && cell.t === 'এইচ এম আমিনুর রহমান') cell.t = 'এ এইচ এম আমিনুর রহমান'; }); });
     }));
+    /* ডিফল্ট অবস্থান: মনিরামপুর, যশোর (সেভে খালি থাকলে) */
+    if (!state.school.upazila || !state.school.upazila.trim()) state.school.upazila = 'মনিরামপুর';
+    if (!state.school.district || !state.school.district.trim()) state.school.district = 'যশোর';
   } catch (e) { /* ভাঙা ডেটা হলে ডিফল্ট */ }
 }
 
@@ -396,6 +399,18 @@ function schoolMeta() {
   const parts = [state.school.type.trim(), state.school.upazila.trim() && 'উপজেলা: ' + state.school.upazila.trim(), state.school.district.trim() && 'জেলা: ' + state.school.district.trim()].filter(Boolean);
   return parts.join(' · ') || 'সরকারি প্রাথমিক বিদ্যালয়';
 }
+/* প্রিন্ট হেডারে বিদ্যালয়ের নামের পরের অবস্থান লাইন: "মনিরামপুর, যশোর।" */
+function printPlaceLine() {
+  const u = state.school.upazila.trim(), d = state.school.district.trim();
+  if (u && d) return u + ', ' + d + '।';
+  if (u || d) return (u || d) + '।';
+  return '';
+}
+function printSubHTML() {
+  const type = state.school.type.trim() || 'সরকারি প্রাথমিক বিদ্যালয়';
+  const place = printPlaceLine();
+  return esc(type) + (place ? '<br>' + esc(place) : '');
+}
 function renderChrome() {
   $('brandSchool').textContent = schoolName();
   $('heroSchoolName').textContent = schoolName();
@@ -579,7 +594,7 @@ function renderLessons() {
 }
 function lessonPrintHTML(l) {
   const stepsRows = (l.steps || []).map((s) => `<tr><td>${esc(s.name)}<br><small>${esc(s.time || '')}</small></td><td>${esc(s.teacher)}</td><td>${esc(s.student)}</td></tr>`).join('');
-  return `<div class="p-head"><div class="p-school">${esc(schoolName())}</div><div class="p-sub">${esc(schoolMeta())}</div></div><div class="p-title">${esc(l.title)}</div><p class="p-meta">${esc(l.clsLabel)} · ${esc(l.subject)} · সময়: ${esc(l.duration || '')} · নমুনা পাঠ পরিকল্পনা</p><p class="p-sec">শিখনফল</p><ul>${(l.objectives || []).map((o) => `<li>${esc(o)}</li>`).join('')}</ul><p class="p-sec">উপকরণ</p><p>${esc((l.materials || []).join(', '))}</p><p class="p-sec">ধাপসমূহ</p><table><thead><tr><th>ধাপ</th><th>শিক্ষকের কার্যাবলী</th><th>শিক্ষার্থীর কার্যাবলী</th></tr></thead><tbody>${stepsRows}</tbody></table><p class="p-sec">মূল্যায়ন</p><p>${esc(l.evaluation || '')}</p><p class="p-sec">বাড়ির কাজ</p><p>${esc(l.homework || '')}</p><div class="p-foot"><span>শ্রেণি শিক্ষক: ……………………</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
+  return `<div class="p-head"><div class="p-school">${esc(schoolName())}</div><div class="p-sub">${printSubHTML()}</div></div><div class="p-title">${esc(l.title)}</div><p class="p-meta">${esc(l.clsLabel)} · ${esc(l.subject)} · সময়: ${esc(l.duration || '')} · নমুনা পাঠ পরিকল্পনা</p><p class="p-sec">শিখনফল</p><ul>${(l.objectives || []).map((o) => `<li>${esc(o)}</li>`).join('')}</ul><p class="p-sec">উপকরণ</p><p>${esc((l.materials || []).join(', '))}</p><p class="p-sec">ধাপসমূহ</p><table><thead><tr><th>ধাপ</th><th>শিক্ষকের কার্যাবলী</th><th>শিক্ষার্থীর কার্যাবলী</th></tr></thead><tbody>${stepsRows}</tbody></table><p class="p-sec">মূল্যায়ন</p><p>${esc(l.evaluation || '')}</p><p class="p-sec">বাড়ির কাজ</p><p>${esc(l.homework || '')}</p><div class="p-foot"><span>শ্রেণি শিক্ষক: ……………………</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
 }
 function printLesson(idx) {
   const l = LESSONS[idx];
@@ -688,7 +703,7 @@ function renderResults() {
 }
 function printResult(st) {
   const hasRank = st.rank !== null && st.rank !== undefined;
-  $('printSheet').innerHTML = `<div class="p-head"><div class="p-school">${esc(schoolName())}</div><div class="p-sub">${esc(schoolMeta())}</div></div><div class="p-title">শিক্ষার্থীর রেজাল্ট — প্রান্তিক মূল্যায়ন ২০২৬</div><p class="p-meta">${esc(st.name)} · ${esc(st.clsLabel)} · রোল ${esc(bn(String(st.roll)))}${hasRank ? ' · স্থান ' + esc(fmtVal(st.rank)) : ''}</p>${resultTableHTML(st) || '<p class="p-meta">এই শিক্ষার্থীর নম্বর এখনো রেজিস্টারে বসানো হয়নি।</p>'}<div class="p-foot"><span>শ্রেণি শিক্ষক: ……………………</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
+  $('printSheet').innerHTML = `<div class="p-head"><div class="p-school">${esc(schoolName())}</div><div class="p-sub">${printSubHTML()}</div></div><div class="p-title">শিক্ষার্থীর রেজাল্ট — প্রান্তিক মূল্যায়ন ২০২৬</div><p class="p-meta">${esc(st.name)} · ${esc(st.clsLabel)} · রোল ${esc(bn(String(st.roll)))}${hasRank ? ' · স্থান ' + esc(fmtVal(st.rank)) : ''}</p>${resultTableHTML(st) || '<p class="p-meta">এই শিক্ষার্থীর নম্বর এখনো রেজিস্টারে বসানো হয়নি।</p>'}<div class="p-foot"><span>শ্রেণি শিক্ষক: ……………………</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
   window.print();
 }
 
@@ -728,7 +743,7 @@ function printTrees() {
   const m = TREE_INFO.meta || {}, t = TREE_INFO.totals || {};
   const spRows = (TREE_INFO.speciesTotals || []).map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(fmtVal(s.count))}</td></tr>`).join('');
   const eRows = TREE_INFO.entries.map((e) => `<tr><td>${esc(bn(String(e.serial)))}</td><td>${esc(e.who)}</td><td>${(e.species || []).map((s) => `${esc(s.name || '—')} ${esc(fmtVal(s.count))}টি`).join(', ')}</td><td>${esc(fmtVal(e.planted))}</td><td>${esc(fmtVal(e.alive))}</td><td>${esc(e.status || '—')}</td></tr>`).join('');
-  $('printSheet').innerHTML = `<div class="p-head"><div class="p-school">${esc(schoolName())}</div><div class="p-sub">${esc(schoolMeta())}</div></div><div class="p-title">বৃক্ষরোপণ সারাংশ — ২০২৬</div><p class="p-meta">সরকারের ‘৫ বছরে ২৫ কোটি’ বৃক্ষরোপণ কর্মসূচি · ${esc(m.district || '')} জেলা, ${esc(m.upazila || '')} উপজেলা · রোপণ ${esc(fmtVal(t.planted))}টি, জীবিত ${esc(fmtVal(t.alive))}টি</p><table><thead><tr><th>প্রজাতি</th><th>সংখ্যা</th></tr></thead><tbody>${spRows}</tbody></table><table style="margin-top:14px"><thead><tr><th>ক্রমিক</th><th>প্রতিষ্ঠান/পরিচর্যাকারী</th><th>প্রজাতি (সংখ্যা)</th><th>রোপণ</th><th>জীবিত</th><th>অবস্থা</th></tr></thead><tbody>${eRows}</tbody></table><div class="p-foot"><span>মনিটরিং অফিসার: ${esc(m.monitor || '—')}</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
+  $('printSheet').innerHTML = `<div class="p-head"><div class="p-school">${esc(schoolName())}</div><div class="p-sub">${printSubHTML()}</div></div><div class="p-title">বৃক্ষরোপণ সারাংশ — ২০২৬</div><p class="p-meta">সরকারের ‘৫ বছরে ২৫ কোটি’ বৃক্ষরোপণ কর্মসূচি · ${esc(m.district || '')} জেলা, ${esc(m.upazila || '')} উপজেলা · রোপণ ${esc(fmtVal(t.planted))}টি, জীবিত ${esc(fmtVal(t.alive))}টি</p><table><thead><tr><th>প্রজাতি</th><th>সংখ্যা</th></tr></thead><tbody>${spRows}</tbody></table><table style="margin-top:14px"><thead><tr><th>ক্রমিক</th><th>প্রতিষ্ঠান/পরিচর্যাকারী</th><th>প্রজাতি (সংখ্যা)</th><th>রোপণ</th><th>জীবিত</th><th>অবস্থা</th></tr></thead><tbody>${eRows}</tbody></table><div class="p-foot"><span>মনিটরিং অফিসার: ${esc(m.monitor || '—')}</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
   window.print();
 }
 
@@ -749,7 +764,7 @@ function letterHTML() {
     ? `<p>আমার ছুটির প্রয়োজনীয় সময়: ${fmtDateInput(from)} হতে ${fmtDateInput(toDate)} পর্যন্ত${cs ? '। এই সময়ে ' + esc(cs) + '-এর পাঠদানে বিকল্প ব্যবস্থা রাখার অনুরোধ জানাচ্ছি' : ''}।</p>`
     : (cs ? `<p>এই সময়ে ${esc(cs)}-এর পাঠদানে বিকল্প ব্যবস্থা রাখার অনুরোধ জানাচ্ছি।</p>` : '');
   const reason = $('appReason').value.trim();
-  return `<div class="l-head"><strong>${esc(schoolName())}</strong><span>${esc(schoolMeta())}</span></div>
+  return `<div class="l-head"><strong>${esc(schoolName())}</strong><span>${printSubHTML()}</span></div>
 <p>তারিখ: ${fmtDateInput(new Date().toISOString().slice(0, 10))}</p>
 <p>বরাবর,<br>${esc(to)}<br>${esc(schoolName())}</p>
 <p><strong>বিষয়: ${esc(appSubject)}।</strong></p>
@@ -791,7 +806,7 @@ function printRoutineSheet() {
   $('printSheet').innerHTML = `
     <div class="p-head">
       <div class="p-school">${esc(schoolName())}</div>
-      <div class="p-sub">${esc(schoolMeta())}</div>
+      <div class="p-sub">${printSubHTML()}</div>
     </div>
     <div class="p-title">সাপ্তাহিক ক্লাস রুটিন</div>
     <p class="p-meta">${esc(shift.label)} · ${esc(cls ? cls.label : '')} · শিক্ষাবর্ষ ${esc(state.school.year || '')}${state.settings.shiftMode === 'double' ? ' · সূত্র: NAPE সাপ্তাহিক ক্লাস রুটিন ২০২৭' : ''}</p>
