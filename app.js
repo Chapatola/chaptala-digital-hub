@@ -112,11 +112,11 @@ function defaultState() {
     school: { name: 'চাঁপাতলা সরকারি প্রাথমিক বিদ্যালয়', type: 'সরকারি প্রাথমিক বিদ্যালয়', upazila: '', district: '', headTeacher: '', year: '২০২৭' },
     settings: { shiftMode: 'double', includePre: false, periods: 6, start: '09:00', duration: 45, breakAfter: 3, breakMinutes: 30, aftStart: '13:00', aftPeriods: 5, aftDuration: 40 },
     teachers: [
-      { id: uid(), name: 'এইচ এম আমিনুর রহমান', subject: 'ভারপ্রাপ্ত প্রধান শিক্ষক' },
-      { id: uid(), name: 'মো: শরিফুল ইসলাম', subject: '' },
-      { id: uid(), name: 'শুয়াইব হোসাইন', subject: '' },
-      { id: uid(), name: 'মো: মেহেদী হাসান', subject: '' },
-      { id: uid(), name: 'মো: মেহেদী হাসান', subject: '' },
+      { id: uid(), name: 'এ এইচ এম আমিনুর রহমান', subject: '', designation: 'ভারপ্রাপ্ত প্রধান শিক্ষক' },
+      { id: uid(), name: 'মো: শরিফুল ইসলাম', subject: '', designation: 'সহকারী শিক্ষক' },
+      { id: uid(), name: 'শুয়াইব হোসাইন', subject: '', designation: 'সহকারী শিক্ষক' },
+      { id: uid(), name: 'মো: মেহেদী হাসান', subject: '', designation: 'সহকারী শিক্ষক' },
+      { id: uid(), name: 'মো: মেহেদী হাসান', subject: '', designation: 'সহকারী শিক্ষক' },
     ],
     routine: {},
     view: { shift: 'morning', cls: '' },
@@ -161,6 +161,24 @@ function load() {
       state.routine = {};
       state.v2nape = true;
     }
+    /* নাম ও পদবী আপডেট: এ এইচ এম আমিনুর রহমান; বাকি শিক্ষকদের পদবী সহকারী শিক্ষক */
+    if (Array.isArray(state.teachers)) {
+      state.teachers = state.teachers.map((t) => {
+        if (!t || !t.name) return t;
+        const nt = { ...t };
+        if (nt.name === 'এইচ এম আমিনুর রহমান') nt.name = 'এ এইচ এম আমিনুর রহমান';
+        if (nt.name === 'এ এইচ এম আমিনুর রহমান' && !nt.designation) {
+          if (nt.subject && nt.subject.includes('প্রধান')) { nt.designation = nt.subject; nt.subject = ''; }
+          else nt.designation = 'ভারপ্রাপ্ত প্রধান শিক্ষক';
+        }
+        if (['মো: শরিফুল ইসলাম', 'শুয়াইব হোসাইন', 'মো: মেহেদী হাসান'].includes(nt.name) && !nt.designation) nt.designation = 'সহকারী শিক্ষক';
+        return nt;
+      });
+    }
+    Object.values(state.routine || {}).forEach((sh) => Object.values(sh || {}).forEach((days) => {
+      if (!Array.isArray(days)) return;
+      days.forEach((day) => { if (Array.isArray(day)) day.forEach((cell) => { if (cell && cell.t === 'এইচ এম আমিনুর রহমান') cell.t = 'এ এইচ এম আমিনুর রহমান'; }); });
+    }));
   } catch (e) { /* ভাঙা ডেটা হলে ডিফল্ট */ }
 }
 
@@ -430,7 +448,7 @@ function openCellEditor(shiftId, clsKey, dayIdx, periodIdx) {
   $('cellSubject').value = cell.s || '';
   const sel = $('cellTeacherSelect');
   sel.innerHTML = '<option value="">— শিক্ষক নির্বাচন করুন —</option>' + state.teachers.map((t) =>
-    `<option value="${esc(t.name)}">${esc(t.name)}${t.subject ? ' (' + esc(t.subject) + ')' : ''}</option>`).join('');
+    `<option value="${esc(t.name)}">${esc(t.name)}${(t.designation || t.subject) ? ' (' + esc(t.designation || t.subject) + ')' : ''}</option>`).join('');
   const inList = state.teachers.some((t) => t.name === cell.t);
   sel.value = inList ? cell.t : '';
   $('cellTeacherText').value = (!inList && cell.t) ? cell.t : '';
@@ -459,15 +477,15 @@ function renderTeacherList() {
   $('teacherCount').textContent = bn(state.teachers.length);
   const body = $('teacherListBody');
   if (!state.teachers.length) {
-    body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted)">এখনো কোনো শিক্ষক যোগ করা হয়নি। উপরের ফর্ম থেকে যোগ করুন।</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted)">এখনো কোনো শিক্ষক যোগ করা হয়নি। উপরের ফর্ম থেকে যোগ করুন।</td></tr>';
   } else {
     body.innerHTML = state.teachers.map((t, i) =>
-      `<tr><td class="center">${bn(i + 1)}</td><td><strong>${esc(t.name)}</strong></td><td>${esc(t.subject || '—')}</td><td class="center">${bn(teacherPeriodCount(t.name))}টি</td><td class="center"><button type="button" class="mini-btn" data-del-teacher="${esc(t.id)}">মুছুন</button></td></tr>`).join('');
+      `<tr><td class="center">${bn(i + 1)}</td><td><strong>${esc(t.name)}</strong></td><td>${esc(t.designation || '—')}</td><td>${esc(t.subject || '—')}</td><td class="center">${bn(teacherPeriodCount(t.name))}টি</td><td class="center"><button type="button" class="mini-btn" data-del-teacher="${esc(t.id)}">মুছুন</button></td></tr>`).join('');
   }
   const sel = $('teacherRoutineSelect');
   const prev = sel.value;
   sel.innerHTML = state.teachers.length
-    ? state.teachers.map((t) => `<option value="${esc(t.name)}">${esc(t.name)}${t.subject ? ' — ' + esc(t.subject) : ''}</option>`).join('')
+    ? state.teachers.map((t) => `<option value="${esc(t.name)}">${esc(t.name)}${(t.designation || t.subject) ? ' — ' + esc(t.designation || t.subject) : ''}</option>`).join('')
     : '<option value="">(শিক্ষক যোগ করুন)</option>';
   if (state.teachers.some((t) => t.name === prev)) sel.value = prev;
   renderStats();
