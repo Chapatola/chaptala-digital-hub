@@ -965,6 +965,44 @@ function bindEvents() {
   if (treePrintEl) treePrintEl.addEventListener('click', printTrees);
 }
 
+/* ---------- live Bengali clock ---------- */
+const BN_WEEKDAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+const BN_GREG_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+const BN_CAL_MONTHS = ['বৈশাখ', 'জ্যৈষ্ঠ', 'আষাঢ়', 'শ্রাবণ', 'ভাদ্র', 'আশ্বিন', 'কার্তিক', 'অগ্রহায়ণ', 'পৌষ', 'মাঘ', 'ফাল্গুন', 'চৈত্র'];
+function isGregorianLeap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+function banglaDate(date) {
+  const gy = date.getFullYear();
+  let by, start;
+  if (date.getMonth() > 3 || (date.getMonth() === 3 && date.getDate() >= 14)) {
+    by = gy - 593; start = new Date(gy, 3, 14);
+  } else {
+    by = gy - 594; start = new Date(gy - 1, 3, 14);
+  }
+  const lengths = [31, 31, 31, 31, 31, 30, 30, 30, 30, 30, isGregorianLeap(by + 594) ? 31 : 30, 30];
+  let rem = Math.floor((new Date(date.getFullYear(), date.getMonth(), date.getDate()) - start) / 86400000);
+  for (let i = 0; i < 12; i++) {
+    if (rem < lengths[i]) return { day: rem + 1, month: BN_CAL_MONTHS[i], year: by };
+    rem -= lengths[i];
+  }
+  return { day: 1, month: BN_CAL_MONTHS[0], year: by + 1 };
+}
+function formatBengaliClock(date) {
+  let h = date.getHours();
+  const ampm = h < 12 ? 'পূর্বাহ্ন' : 'অপরাহ্ন';
+  let h12 = h % 12; if (h12 === 0) h12 = 12;
+  const time = bn(String(h12).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0') + ':' + String(date.getSeconds()).padStart(2, '0')) + ' ' + ampm;
+  const bd = banglaDate(date);
+  const dateLine = BN_WEEKDAYS[date.getDay()] + ', ' + bn(String(date.getDate())) + ' ' + BN_GREG_MONTHS[date.getMonth()] + ' ' + bn(String(date.getFullYear())) + ' | ' + bn(String(bd.day)) + ' ' + bd.month + ' ' + bn(String(bd.year)) + ' বঙ্গাব্দ';
+  return { time, dateLine };
+}
+function updateClock() {
+  const tEl = $('clockTime'), dEl = $('clockDate');
+  if (!tEl || !dEl) return;
+  const f = formatBengaliClock(new Date());
+  tEl.textContent = f.time;
+  dEl.textContent = f.dateLine;
+}
+
 /* ---------- init ---------- */
 function syncSettingsInputs() {
   const s = state.settings, sch = state.school;
@@ -998,6 +1036,8 @@ function init() {
   renderTeacherList(); renderTeacherRoutine();
   renderLessons(); renderNotices(); renderHomePreviews(); renderResults(); renderTrees();
   applyTemplate('cl');
+  updateClock();
+  setInterval(updateClock, 1000);
   save();
 }
 document.addEventListener('DOMContentLoaded', init);
