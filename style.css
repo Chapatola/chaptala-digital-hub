@@ -5,11 +5,18 @@
   --danger:#b91c1c; --radius:14px;
   --shadow:0 1px 3px rgba(6,63,46,.08),0 8px 24px rgba(6,63,46,.06);
 }
+@font-face{
+  font-family:'Kalpurush';
+  src:url('fonts/kalpurush-regular.woff2') format('woff2');
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
   margin:0; background:var(--bg); color:var(--ink);
-  font-family:"Hind Siliguri","Noto Sans Bengali","SolaimanLipi",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-family:"Kalpurush","Hind Siliguri","Noto Sans Bengali","SolaimanLipi",system-ui,-apple-system,"Segoe UI",sans-serif;
   line-height:1.55;
 }
 button,input,select,textarea{font:inherit;color:inherit}
@@ -224,7 +231,7 @@ table.result-table tbody th{background:var(--green-50);color:var(--green-900);te
   .no-print,.topbar,.footer,.toast,dialog{display:none !important}
   main{max-width:none;padding:0}
   .page{display:none !important}
-  #printSheet{display:block;color:#000;font-family:"Hind Siliguri","Noto Sans Bengali",sans-serif}
+  #printSheet{display:block;color:#000;font-family:"Kalpurush","Hind Siliguri","Noto Sans Bengali",sans-serif}
   #printSheet .p-head{text-align:center;border-bottom:3px double #000;padding-bottom:10px;margin-bottom:6px}
   #printSheet .p-head .p-school{font-size:23px;font-weight:800}
   #printSheet .p-head .p-sub{font-size:13px}
