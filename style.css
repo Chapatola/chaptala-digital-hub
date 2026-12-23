@@ -246,5 +246,8 @@ table.result-table tbody th{background:var(--green-50);color:var(--green-900);te
   #printSheet .letter-print{font-size:15px;line-height:1.8;white-space:pre-wrap;padding:8px 12px}
   #printSheet .letter-print .l-head{text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px}
   #printSheet .letter-print .sig{text-align:right;margin-top:42px}
+  #printSheet ul{margin:6px 0;padding-left:22px}
+  #printSheet .p-sec{font-weight:800;margin:14px 0 4px}
+  #printSheet p{margin:4px 0}
   @page{margin:12mm}
 }

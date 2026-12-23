@@ -546,7 +546,7 @@ function fillFilter(selectId, values, allLabel) {
   const el = $(selectId);
   el.innerHTML = `<option value="all">${esc(allLabel)}</option>` + values.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
 }
-function lessonCard(l) {
+function lessonCard(l, idx) {
   return `<article class="info-card">
     <h3>${esc(l.title)}</h3>
     <div class="tags"><span class="tag">${esc(l.clsLabel)}</span><span class="tag">${esc(l.subject)}</span><span class="tag">${esc(l.duration)}</span><span class="sample-badge">নমুনা কাঠামো</span></div>
@@ -560,17 +560,38 @@ function lessonCard(l) {
       <p><strong>মূল্যায়ন:</strong> ${esc(l.evaluation)}</p>
       <p><strong>বাড়ির কাজ:</strong> ${esc(l.homework)}</p>
     </details>
+    <div class="toolbar" style="margin:12px 0 0"><button type="button" class="btn" data-print-lesson="${idx}">🖨 এই পরিকল্পনা প্রিন্ট করুন</button></div>
   </article>`;
 }
-function renderLessons() {
-  const q = $('lessonSearch').value.trim().toLowerCase();
-  const cf = $('lessonClassFilter').value || 'all';
-  const sf = $('lessonSubjectFilter').value || 'all';
-  const list = LESSONS.filter((l) =>
+function filteredLessons() {
+  const qEl = $('lessonSearch'), cfEl = $('lessonClassFilter'), sfEl = $('lessonSubjectFilter');
+  const q = (qEl ? qEl.value : '').trim().toLowerCase();
+  const cf = cfEl ? cfEl.value : 'all';
+  const sf = sfEl ? sfEl.value : 'all';
+  return LESSONS.filter((l) =>
     (cf === 'all' || l.clsLabel === cf) &&
     (sf === 'all' || l.subject === sf) &&
     (!q || (l.title + l.subject + l.clsLabel).toLowerCase().includes(q)));
-  $('lessonGrid').innerHTML = list.length ? list.map(lessonCard).join('') : '<div class="empty-state">মিলে যাওয়া পাঠ পরিকল্পনা পাওয়া যায়নি। ফিল্টার বদলে দেখুন।</div>';
+}
+function renderLessons() {
+  const list = filteredLessons();
+  $('lessonGrid').innerHTML = list.length ? list.map((l) => lessonCard(l, LESSONS.indexOf(l))).join('') : '<div class="empty-state">মিলে যাওয়া পাঠ পরিকল্পনা পাওয়া যায়নি। ফিল্টার বদলে দেখুন।</div>';
+}
+function lessonPrintHTML(l) {
+  const stepsRows = (l.steps || []).map((s) => `<tr><td>${esc(s.name)}<br><small>${esc(s.time || '')}</small></td><td>${esc(s.teacher)}</td><td>${esc(s.student)}</td></tr>`).join('');
+  return `<div class="p-head"><div class="p-school">${esc(schoolName())}</div><div class="p-sub">${esc(schoolMeta())}</div></div><div class="p-title">${esc(l.title)}</div><p class="p-meta">${esc(l.clsLabel)} · ${esc(l.subject)} · সময়: ${esc(l.duration || '')} · নমুনা পাঠ পরিকল্পনা</p><p class="p-sec">শিখনফল</p><ul>${(l.objectives || []).map((o) => `<li>${esc(o)}</li>`).join('')}</ul><p class="p-sec">উপকরণ</p><p>${esc((l.materials || []).join(', '))}</p><p class="p-sec">ধাপসমূহ</p><table><thead><tr><th>ধাপ</th><th>শিক্ষকের কার্যাবলী</th><th>শিক্ষার্থীর কার্যাবলী</th></tr></thead><tbody>${stepsRows}</tbody></table><p class="p-sec">মূল্যায়ন</p><p>${esc(l.evaluation || '')}</p><p class="p-sec">বাড়ির কাজ</p><p>${esc(l.homework || '')}</p><div class="p-foot"><span>শ্রেণি শিক্ষক: ……………………</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
+}
+function printLesson(idx) {
+  const l = LESSONS[idx];
+  if (!l) return;
+  $('printSheet').innerHTML = lessonPrintHTML(l);
+  window.print();
+}
+function printAllLessons() {
+  const list = filteredLessons();
+  if (!list.length) { toast('প্রিন্ট করার মতো কোনো পাঠ পরিকল্পনা নেই — ফিল্টার বদলে দেখুন'); return; }
+  $('printSheet').innerHTML = list.map((l) => `<div style="page-break-after:always">${lessonPrintHTML(l)}</div>`).join('');
+  window.print();
 }
 function noticeCard(n) {
   return `<article class="info-card">
@@ -909,6 +930,13 @@ function bindEvents() {
 
   ['lessonSearch'].forEach((id) => $(id).addEventListener('input', renderLessons));
   ['lessonClassFilter', 'lessonSubjectFilter'].forEach((id) => $(id).addEventListener('change', renderLessons));
+  const lessonGridEl = $('lessonGrid');
+  if (lessonGridEl) lessonGridEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-print-lesson]');
+    if (b) printLesson(parseInt(b.dataset.printLesson, 10));
+  });
+  const printAllEl = $('printAllLessonsBtn');
+  if (printAllEl) printAllEl.addEventListener('click', printAllLessons);
   $('noticeSearch').addEventListener('input', renderNotices);
   $('noticeCatFilter').addEventListener('change', renderNotices);
 
