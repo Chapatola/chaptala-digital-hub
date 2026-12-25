@@ -255,5 +255,15 @@ table.result-table tbody th{background:var(--green-50);color:var(--green-900);te
   #printSheet ul{margin:6px 0;padding-left:22px}
   #printSheet .p-sec{font-weight:800;margin:14px 0 4px}
   #printSheet p{margin:4px 0}
+  #printSheet .print-result-sheet{position:relative}
+  #printSheet .print-grade-box{position:absolute;top:8px;right:10px;width:98mm;font-size:11px}
+  #printSheet .print-grade-box strong{display:block;font-size:12.5px;margin-bottom:4px;color:#000}
+  #printSheet .print-grade-table{border-collapse:collapse;width:100%;font-size:10.5px}
+  #printSheet .print-grade-table th,#printSheet .print-grade-table td{border:1px solid #555;padding:2px 4px;text-align:center;background:#fff}
+  #printSheet .print-grade-table th{background:#e8e8e8 !important;font-weight:700}
+  #printSheet .print-signatures{display:flex;justify-content:space-between;margin-top:34px;font-size:12px}
+  #printSheet .print-sig{text-align:center;flex:1}
+  #printSheet .sig-line{border-bottom:1px solid #000;height:16px;width:70%;margin:0 auto}
+  #printSheet .sig-label{margin-top:3px;font-weight:600}
   @page{margin:12mm}
 }

@@ -696,7 +696,7 @@ function resultTableHTML(st) {
 }
 function resultDetailHTML(st) {
   const table = resultTableHTML(st);
-  const btn = `<div class="toolbar" style="margin:12px 0 0"><button type="button" class="btn" data-print-result="${esc(st.cls)}|${esc(st.roll)}">🖨 রেজাল্ট প্রিন্ট করুন</button><button type="button" class="btn primary" data-download-card="${esc(st.cls)}|${esc(st.roll)}">📄 রেজাল্ট কার্ড (.docx)</button></div>`;
+  const btn = `<div class="toolbar" style="margin:12px 0 0"><button type="button" class="btn" data-print-result="${esc(st.cls)}|${esc(st.roll)}">🖨 রেজাল্ট প্রিন্ট করুন</button><button type="button" class="btn primary" data-download-pdf="${esc(st.cls)}|${esc(st.roll)}">📄 রেজাল্ট শিট (PDF) ডাউনলোড করুন</button><button type="button" class="btn primary" data-download-card="${esc(st.cls)}|${esc(st.roll)}">📄 রেজাল্ট কার্ড (.docx)</button></div>`;
   if (!table) return `<p class="hint">এই শিক্ষার্থীর প্রান্তিক মূল্যায়নের নম্বর এখনো রেজিস্টারে বসানো হয়নি।</p>${btn}`;
   return `<div class="table-wrap">${table}</div>${btn}`;
 }
@@ -718,7 +718,29 @@ function renderResults() {
 }
 function printResult(st) {
   const hasRank = st.rank !== null && st.rank !== undefined;
-  $('printSheet').innerHTML = `<div class="p-head"><div class="p-school">${esc(schoolName())}</div><div class="p-sub">${printSubHTML()}</div></div><div class="p-title">শিক্ষার্থীর রেজাল্ট — প্রান্তিক মূল্যায়ন ২০২৬</div><p class="p-meta">${esc(st.name)} · ${esc(st.clsLabel)} · রোল ${esc(bn(String(st.roll)))}${hasRank ? ' · স্থান ' + esc(fmtVal(st.rank)) : ''}</p>${resultTableHTML(st) || '<p class="p-meta">এই শিক্ষার্থীর নম্বর এখনো রেজিস্টারে বসানো হয়নি।</p>'}<div class="p-foot"><span>শ্রেণি শিক্ষক: ……………………</span><span>প্রধান শিক্ষক: ……………………</span></div>`;
+  const gradeGuide = `<div class="print-grade-box">
+    <strong>গ্রেড নির্দেশিকা</strong>
+    <table class="print-grade-table">
+      <tr><th>শতকরা নম্বর</th><th>গ্রেড</th><th>শিখন অর্জন</th></tr>
+      <tr><td>৮০%-১০০%</td><td>A</td><td>অতি উত্তম</td></tr>
+      <tr><td>৬০%-৭৯%</td><td>B</td><td>উত্তম</td></tr>
+      <tr><td>৪০%-৫৯%</td><td>C</td><td>সন্তোষজনক</td></tr>
+      <tr><td>০%-৩৯%</td><td>D</td><td>সহায়তা প্রয়োজন</td></tr>
+    </table>
+  </div>`;
+  const sigRow = `<div class="print-signatures">
+    <div class="print-sig"><div class="sig-line"></div><div class="sig-label">শ্রেণি শিক্ষক</div></div>
+    <div class="print-sig"><div class="sig-line"></div><div class="sig-label">প্রধান শিক্ষক</div></div>
+    <div class="print-sig"><div class="sig-line"></div><div class="sig-label">অভিভাবক</div></div>
+  </div>`;
+  $('printSheet').innerHTML = `<div class="print-result-sheet">
+    <div class="p-head"><div class="p-school">${esc(schoolName())}</div><div class="p-sub">${printSubHTML()}</div></div>
+    ${gradeGuide}
+    <div class="p-title">শিক্ষার্থীর রেজাল্ট — প্রান্তিক মূল্যায়ন ২০২৬</div>
+    <p class="p-meta">${esc(st.name)} · ${esc(st.clsLabel)} · রোল ${esc(bn(String(st.roll)))}${hasRank ? ' · স্থান ' + esc(fmtVal(st.rank)) : ''}</p>
+    ${resultTableHTML(st) || '<p class="p-meta">এই শিক্ষার্থীর নম্বর এখনো রেজিস্টারে বসানো হয়নি।</p>'}
+    ${sigRow}
+  </div>`;
   window.print();
 }
 
@@ -945,6 +967,31 @@ function downloadResultCards(students, filename) {
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   toast('রেজাল্ট কার্ড (.docx) তৈরি হয়েছে: ' + filename);
 }
+async function downloadResultSheetPDF(st) {
+  if (!window.jspdf || !window.html2canvas) { toast('PDF নির্মাণের টুল লোড হচ্ছে…', 3000); return; }
+  const btn = document.querySelector('[data-download-pdf="'+esc(st.cls)+'|'+esc(st.roll)+'"]');
+  if (btn) btn.disabled = true;
+  try {
+    printResult(st);
+    await new Promise(r => setTimeout(r, 300));
+    const sheet = document.getElementById('printSheet');
+    const canvas = await window.html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff', logging: false });
+    const { jsPDF } = window.jspdf;
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
+    const imgProps = pdf.getImageProperties(imgData);
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+    pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+    const safeName = String(st.name).replace(/[^a-zA-Z০-৯০-৯]/g, '_');
+    pdf.save('ResultSheet_' + st.cls + '_Roll' + String(st.roll).padStart(2,'0') + '_' + safeName + '.pdf');
+  } catch (e) {
+    toast('PDF তৈরি করতে সমস্যা হয়েছে');
+    console.error(e);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
 
 /* ---------- application letter ---------- */
 let appSubject = 'ছুটির আবেদন';
@@ -1134,6 +1181,13 @@ function bindEvents() {
       const dparts = String(db.dataset.downloadCard).split('|');
       const dst = ALL_STUDENTS.find((s) => s.cls === dparts[0] && s.roll === dparts[1]);
       if (dst) downloadResultCards([dst], 'result-card-class' + dst.cls + '-roll' + String(dst.roll).padStart(2, '0') + '.docx');
+      return;
+    }
+    const pdfBtn = e.target.closest('[data-download-pdf]');
+    if (pdfBtn) {
+      const pparts = String(pdfBtn.dataset.downloadPdf).split('|');
+      const pst = ALL_STUDENTS.find((s) => s.cls === pparts[0] && s.roll === pparts[1]);
+      if (pst) downloadResultSheetPDF(pst);
       return;
     }
     const pb = e.target.closest('[data-print-result]');
