@@ -1320,7 +1320,7 @@ function init() {
   const revealTargets = document.querySelectorAll('.hero > *, .mainnav button, .tool-card, .stats > div, .section-title, .info-card, .mini-item, .mini-btn, .btn.primary');
   revealTargets.forEach((el,i) => {
     el.classList.add('reveal');
-    el.style.animationDelay = (i * 0.05) + 's';
+    el.style.animationDelay = Math.min(i * 0.05, 0.6) + 's';
   });
 }
 document.addEventListener('DOMContentLoaded', init);
