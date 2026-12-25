@@ -1315,5 +1315,12 @@ function init() {
   updateClock();
   setInterval(updateClock, 1000);
   save();
+
+  /* page-load reveal animation */
+  const revealTargets = document.querySelectorAll('.hero > *, .mainnav button, .tool-card, .stats > div, .section-title, .info-card, .mini-item, .mini-btn, .btn.primary');
+  revealTargets.forEach((el,i) => {
+    el.classList.add('reveal');
+    el.style.animationDelay = (i * 0.05) + 's';
+  });
 }
 document.addEventListener('DOMContentLoaded', init);

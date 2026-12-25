@@ -230,6 +230,30 @@ table.result-table th,table.result-table td{border:1px solid var(--line);padding
 table.result-table thead th{background:var(--green-800);color:#fff;font-size:13.5px}
 table.result-table tbody th{background:var(--green-50);color:var(--green-900);text-align:left}
 
+/* ---------- page & interaction animation ---------- */
+@keyframes fadeInUp{
+  from{opacity:0;transform:translateY(16px)}
+  to{opacity:1;transform:none}
+}
+@keyframes floatIcon{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-6px)}
+}
+@keyframes pulseSoft{
+  0%,100%{box-shadow:0 0 0 0 rgba(6,95,70,.35)}
+  50%{box-shadow:0 0 0 10px rgba(6,95,70,.12)}
+}
+.reveal{animation:fadeInUp 0.7s ease-out forwards;opacity:0;animation-fill-mode:both}
+.live-clock{animation:pulseSoft 4s infinite ease-in-out}
+.brand-mark:hover{animation:floatIcon 0.6s ease-in-out}
+.tool-card:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(6,63,46,.12)}
+.tool-card:hover .tool-icon{animation:floatIcon 0.5s ease-in-out}
+.btn:hover{transform:translateY(-2px);scale(1.02)}
+.info-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(6,63,46,.10)}
+@media (prefers-reduced-motion:reduce){
+  .reveal,.live-clock,.brand-mark:hover,.tool-card:hover,.btn:hover,.info-card:hover{animation:none!important;transform:none!important}
+}
+
 /* ---------- print ---------- */
 #printSheet{display:none}
 @media print{
